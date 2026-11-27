@@ -170,9 +170,11 @@ export default defineConfig(({ command, isPreview }) => ({
     ...(command === "build" || isPreview
       ? [
           nitro({
-            // Default stays vercel so the live preview is unchanged.
-            // Cloudflare Pages sets NITRO_PRESET=cloudflare-pages.
-            preset: process.env.NITRO_PRESET || "vercel",
+            // Preview stays vercel. Cloudflare Pages sets CF_PAGES=1, so the
+            // deploy writes dist/_worker.js without a manual env var.
+            preset:
+              process.env.NITRO_PRESET ||
+              (process.env.CF_PAGES ? "cloudflare-pages" : "vercel"),
             // Auto-registers server/middleware/* (the PWA install page +
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.

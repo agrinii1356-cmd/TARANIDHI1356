@@ -1,6 +1,6 @@
 {
   "app": "TaraNidhi",
   "channel": "cloudflare",
-  "commit": "5f878e5",
-  "note": "Live update test stamp"
+  "commit": "pending-cf",
+  "note": "Cloudflare Pages build writes dist"
 }
