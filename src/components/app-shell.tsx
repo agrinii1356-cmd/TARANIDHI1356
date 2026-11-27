@@ -118,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </header>
         <header className="hidden items-center justify-end border-b border-line px-8 py-4 xl:flex">
-          <span className="text-xs uppercase tracking-[0.16em] text-muted">TaraNidhi 2</span>
+          <span className="text-xs uppercase tracking-[0.16em] text-muted">TaraNidhi · c50719d</span>
         </header>
         <main className="mx-auto w-full min-w-0 max-w-3xl px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:max-w-5xl lg:px-8 lg:pb-12 lg:pt-8">
           {children}
