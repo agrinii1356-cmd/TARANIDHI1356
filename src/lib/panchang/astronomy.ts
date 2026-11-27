@@ -1,4 +1,4 @@
-/** Meeus-style solar/lunar approximations for Vedic panchanga (sidereal, Lahiri). */
+import { Body, Ecliptic, GeoVector } from "astronomy-engine";
 
 export function toJulianDay(date: Date): number {
   const y = date.getUTCFullYear();
@@ -169,23 +169,25 @@ export function sidereal(tropical: number, jd: number): number {
   return norm360(tropical - lahiriAyanamsa(jd));
 }
 
-/** Mean-element tropical longitude, then Lahiri. Enough for gochar house, not for a degree claim. */
-const PLANET_MEAN: Record<string, [number, number, number, number]> = {
-  Mercury: [252.250906, 4.09233445, 77.456119, 0.205636],
-  Venus: [181.979801, 1.60213034, 131.563703, 0.006773],
-  Mars: [355.433, 0.52402068, 336.04084, 0.0934],
-  Jupiter: [34.351519, 0.08308529, 14.331206, 0.048498],
-  Saturn: [50.077444, 0.03344414, 93.057237, 0.055546],
+/**
+ * Geocentric apparent longitude on the true ecliptic of date, then Lahiri.
+ * GeoVector is the Earth-centered position. Ecliptic turns that into
+ * longitude of date. EclipticLongitude is heliocentric and must not be used
+ * for a birth chart — it can put Mars a whole sign away from the sky.
+ */
+const PLANET_BODY: Record<string, Body> = {
+  Mercury: Body.Mercury,
+  Venus: Body.Venus,
+  Mars: Body.Mars,
+  Jupiter: Body.Jupiter,
+  Saturn: Body.Saturn,
 };
 
 export function planetSidereal(name: string, jd: number): number {
-  const row = PLANET_MEAN[name];
-  if (!row) return sidereal(sunLongitude(jd), jd);
-  const [L0, rate, peri, e] = row;
-  const L = norm360(L0 + rate * (jd - 2451545.0));
-  const M = ((L - peri) * Math.PI) / 180;
-  const trop = norm360(L + ((2 * e * 180) / Math.PI) * Math.sin(M));
-  return sidereal(trop, jd);
+  const body = PLANET_BODY[name];
+  if (!body) return sidereal(sunLongitude(jd), jd);
+  const date = new Date((jd - 2440587.5) * 86400000);
+  return sidereal(Ecliptic(GeoVector(body, date, true)).elon, jd);
 }
 
 /** Mean lunar ascending node, tropical degrees. Meeus ch. 47. Not used for charts. */

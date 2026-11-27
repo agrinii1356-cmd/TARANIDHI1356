@@ -10,15 +10,22 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ActivatorRouteImport } from './routes/activator'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as MuhuratRouteImport } from './routes/muhurat'
 import { Route as PakshiRouteImport } from './routes/pakshi'
 import { Route as PanchangRouteImport } from './routes/panchang'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ReportRouteImport } from './routes/report'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActivatorRoute = ActivatorRouteImport.update({
+  id: '/activator',
+  path: '/activator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CalendarRoute = CalendarRouteImport.update({
@@ -46,55 +53,85 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportRoute = ReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/activator': typeof ActivatorRoute
   '/calendar': typeof CalendarRoute
   '/muhurat': typeof MuhuratRoute
   '/pakshi': typeof PakshiRoute
   '/panchang': typeof PanchangRoute
   '/profile': typeof ProfileRoute
+  '/report': typeof ReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/activator': typeof ActivatorRoute
   '/calendar': typeof CalendarRoute
   '/muhurat': typeof MuhuratRoute
   '/pakshi': typeof PakshiRoute
   '/panchang': typeof PanchangRoute
   '/profile': typeof ProfileRoute
+  '/report': typeof ReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/activator': typeof ActivatorRoute
   '/calendar': typeof CalendarRoute
   '/muhurat': typeof MuhuratRoute
   '/pakshi': typeof PakshiRoute
   '/panchang': typeof PanchangRoute
   '/profile': typeof ProfileRoute
+  '/report': typeof ReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/calendar' | '/muhurat' | '/pakshi' | '/panchang' | '/profile'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/calendar' | '/muhurat' | '/pakshi' | '/panchang' | '/profile'
-  id:
-    | '__root__'
     | '/'
+    | '/activator'
     | '/calendar'
     | '/muhurat'
     | '/pakshi'
     | '/panchang'
     | '/profile'
+    | '/report'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/activator'
+    | '/calendar'
+    | '/muhurat'
+    | '/pakshi'
+    | '/panchang'
+    | '/profile'
+    | '/report'
+  id:
+    | '__root__'
+    | '/'
+    | '/activator'
+    | '/calendar'
+    | '/muhurat'
+    | '/pakshi'
+    | '/panchang'
+    | '/profile'
+    | '/report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ActivatorRoute: typeof ActivatorRoute
   CalendarRoute: typeof CalendarRoute
   MuhuratRoute: typeof MuhuratRoute
   PakshiRoute: typeof PakshiRoute
   PanchangRoute: typeof PanchangRoute
   ProfileRoute: typeof ProfileRoute
+  ReportRoute: typeof ReportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -104,6 +141,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/activator': {
+      id: '/activator'
+      path: '/activator'
+      fullPath: '/activator'
+      preLoaderRoute: typeof ActivatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/calendar': {
@@ -141,16 +185,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/report': {
+      id: '/report'
+      path: '/report'
+      fullPath: '/report'
+      preLoaderRoute: typeof ReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ActivatorRoute: ActivatorRoute,
   CalendarRoute: CalendarRoute,
   MuhuratRoute: MuhuratRoute,
   PakshiRoute: PakshiRoute,
   PanchangRoute: PanchangRoute,
   ProfileRoute: ProfileRoute,
+  ReportRoute: ReportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

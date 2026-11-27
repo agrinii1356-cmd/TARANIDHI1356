@@ -170,6 +170,11 @@ function PakshiPage() {
             </span>
           </p>
           <p className="text-base leading-relaxed">{hi ? MEANING[live.sub.act].one : MEANING[live.sub.act].oneEn}</p>
+          <p className="text-base leading-relaxed">
+            {hi
+              ? `शुरुआत के 3 मिनट ${formatTime(live.sub.from)} से। ${live.sub.act === "Ruling" ? "इन्हीं में बात या हस्ताक्षर का बीज बोएँ।" : live.sub.act === "Eating" ? "इन्हीं में पैसे या हाँ का बीज बोएँ।" : "इन्हीं 3 मिनट में नया बड़ा काम न खोलें।"} 15 मिनट की खिड़की केवल तभी बनती है जब पूरा जाम राज या भोजन का हो। मुहूर्त कार्ड पर होरा की 15 मिनट अलग है, वह पक्षी नहीं।`
+              : `The first 3 minutes run from ${formatTime(live.sub.from)}. ${live.sub.act === "Ruling" ? "Sow a talk or a signature in them." : live.sub.act === "Eating" ? "Sow money or a yes in them." : "Do not open a big new work in those 3 minutes."} A 15-minute window exists only when the whole block is ruling or eating. The hora's 15 minutes on a muhurat card are not the bird.`}
+          </p>
           <p className="text-base">
             <span className="font-medium">{hi ? "करें। " : "Do. "}</span>
             {MEANING[live.sub.act].do}

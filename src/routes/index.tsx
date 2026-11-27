@@ -85,30 +85,51 @@ function Home() {
         </Link>
       </div>
 
+      <Card>
+        <p className="text-xs uppercase tracking-widest text-muted">{tx("Today's panchang", "आज का पंचांग")}</p>
+        <h2 className="mt-1 font-display text-2xl">
+          {nm(p.vara.name)} · {nm(p.tithi.name)} · {nm(p.nakshatra.name)}
+        </h2>
+        <ul className="mt-3 space-y-1 text-sm leading-relaxed">
+          <li>{tx("Tithi", "तिथि")} · {nm(p.tithi.name)} · {nm(p.tithi.paksha)}</li>
+          <li>{tx("Nakshatra", "नक्षत्र")} · {nm(p.nakshatra.name)} {tx("pada", "पद")} {p.nakshatra.pada}</li>
+          <li>{tx("Yoga", "योग")} · {nm(p.yoga.name)}</li>
+          <li>{tx("Karana", "करण")} · {nm(p.karana.name)}{p.karana.isVishti ? (tx(" · Bhadra", " · भद्रा")) : ""}</li>
+          <li>{tx("Sunrise", "सूर्योदय")} {formatTime(p.sunrise)} · {tx("Sunset", "सूर्यास्त")} {formatTime(p.sunset)}</li>
+        </ul>
+        <p className="mt-3 text-sm text-muted">
+          {tx(
+            "This is the common almanac for the place. Your number is the next card. The full almanac, the bird and the chart report are linked below.",
+            "यह जगह का सामान्य पंचांग है। अगला कार्ड केवल आपका नंबर है। पूरा पंचांग, पक्षी और कुंडली रिपोर्ट नीचे जुड़े हैं।",
+          )}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2 text-sm">
+          <Link to="/panchang" className="rounded-full border border-line px-3 py-1">{tx("Full panchang", "पूरा पंचांग")}</Link>
+          <Link to="/pakshi" className="rounded-full border border-line px-3 py-1">{tx("Bird clock", "पक्षी")}</Link>
+          <Link to="/report" className="rounded-full border border-line px-3 py-1">{tx("Chart and numbers", "कुंडली और अंक")}</Link>
+          <Link to="/calendar" className="rounded-full border border-line px-3 py-1">{tx("Month", "महीना")}</Link>
+        </div>
+      </Card>
+
       <Card className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted">{tx("Personal day", "आपका दिन")}</p>
+          <p className="text-xs uppercase tracking-widest text-muted">{tx("TaraNidhi, your day", "तारा निधि · आपका दिन")}</p>
           <div className="mt-2 flex items-baseline gap-3">
             <span className="font-display text-5xl tabular-nums leading-none">
               {Math.round(day.finalScore)}
             </span>
             <Badge tone={qualityTone(day.quality)}>{nm(day.quality)}</Badge>
           </div>
-          <p className="mt-3 text-sm text-muted">
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            {tx(
+              `${Math.round(day.finalScore)} out of 100. 70 and above is a strong day, 50 to 69 is ordinary, under 50 is a weak day for new starts.`,
+              `${Math.round(day.finalScore)} / 100। 70 से ऊपर मजबूत दिन, 50 से 69 साधारण, 50 से नीचे नई शुरुआत के लिए कमजोर दिन।`,
+            )}
+          </p>
+          <p className="mt-2 text-sm text-muted">
             {tx("Tara", "तारा")} {nm(day.tara.name)} · {tx("Moon", "चंद्र")} {day.chandra.distance}{" "}
             {tx("from natal", "जन्म से")} · {nm(dasha.maha)}/{nm(dasha.antar)}
           </p>
-        </div>
-        <div className="text-right text-sm text-muted">
-          <div>
-            {nm(p.tithi.name)} · {nm(p.tithi.paksha)}
-          </div>
-          <div>
-            {nm(p.nakshatra.name)} {p.nakshatra.pada}
-          </div>
-          <div>
-            {nm(p.moonRashi.tatva)} · {nm(p.nakshatra.guna)}
-          </div>
         </div>
       </Card>
 
@@ -134,25 +155,20 @@ function Home() {
               <div className="text-xs text-muted">{w.label}</div>
               <div className="mt-1 font-display text-2xl tabular-nums">
                 {Math.round(w.scored.finalScore)}
+                <span className="ml-1 text-base text-muted">/100</span>
               </div>
-              <p className="mt-2 space-y-0.5 text-xs leading-relaxed text-muted">
-                <span className="block">
-                  {tx("1. Time", "1. समय")} · {nm(w.scored.panchang.horaLord)}{" "}
-                  {formatTime(w.scored.panchang.horaWindow.start)}–
-                  {formatTime(w.scored.panchang.horaWindow.end)}
-                </span>
-                <span className="block">
-                  {tx("2. Score", "2. स्कोर")} ·{" "}
-                  {w.scored.panchang.uphora.half === 1
-                    ? tx("Mukhya adds", "मुख्य में जोड़")
-                    : tx("Uphora is 10 less", "उपहोरा में 10 कम")}
-                </span>
-                <span className="block">
-                  {tx("3. Effect", "3. प्रभाव")} ·{" "}
-                  {w.scored.panchang.uphora.half === 1
-                    ? tx("Same planet, heavier", "वही ग्रह, भारी")
-                    : tx("Same planet, lighter", "वही ग्रह, हल्का")}
-                </span>
+              <p className="mt-2 text-sm leading-relaxed">
+                {Math.round(w.scored.finalScore) >= 70
+                  ? tx(`A strong hour for ${w.label}. You can start.`, `${w.label} के लिए मजबूत घंटा। शुरू कर सकते हैं।`)
+                  : Math.round(w.scored.finalScore) >= 50
+                    ? tx(`An ordinary hour for ${w.label}. Only if it cannot wait.`, `${w.label} के लिए साधारण घंटा। टाले बिना हो तभी।`)
+                    : tx(`Under 50. Do not start ${w.label} in this hour.`, `50 से नीचे। इस घंटे ${w.label} शुरू न करें।`)}
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                {tx("Clock", "घड़ी")} · {nm(w.scored.panchang.horaLord)} · {formatTime(w.scored.panchang.horaWindow.start)}–{formatTime(w.scored.panchang.horaWindow.end)}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                {tx("70+ strong · 50–69 ordinary · under 50 wait", "70+ मजबूत · 50–69 साधारण · 50 से कम रुकें")}
               </p>
               <Badge className="mt-2" tone={qualityTone(w.scored.quality)}>
                 {nm(w.scored.quality)}
@@ -211,25 +227,22 @@ function Home() {
           <Item label={tx("Karana", "करण")} value={nm(p.karana.name)} />
           <Item
             wide
-            label={tx("1. Time", "1. समय")}
-            value={`${nm(p.horaLord)} ${formatTime(p.horaWindow.start)}–${formatTime(p.horaWindow.end)}`}
+            label={tx("The hour", "यह घंटा")}
+            value={`${nm(p.horaLord)} · ${formatTime(p.horaWindow.start)}–${formatTime(p.horaWindow.end)}`}
           />
           <Item
             wide
-            label={tx("2. Score", "2. स्कोर")}
+            label={tx("Heavier half", "भारी आधा")}
             value={
               p.uphora.half === 1
-                ? `${tx("Mukhya", "मुख्य")} ${formatTime(p.horaWindow.halfStart)}–${formatTime(p.horaWindow.halfEnd)} · ${tx("adds", "जोड़")}`
-                : `${tx("Uphora", "उपहोरा")} ${formatTime(p.horaWindow.halfStart)}–${formatTime(p.horaWindow.halfEnd)} · ${tx("10 less", "10 कम")}`
-            }
-          />
-          <Item
-            wide
-            label={tx("3. Effect", "3. प्रभाव")}
-            value={
-              p.uphora.half === 1
-                ? tx("Same planet, heavier in mukhya", "वही ग्रह, मुख्य में भारी")
-                : tx("Same planet, lighter in uphora", "वही ग्रह, उपहोरा में हल्का")
+                ? tx(
+                    `Now, ${formatTime(p.horaWindow.halfStart)}–${formatTime(p.horaWindow.halfEnd)}. Same planet, stronger.`,
+                    `अभी, ${formatTime(p.horaWindow.halfStart)}–${formatTime(p.horaWindow.halfEnd)}। वही ग्रह, असर ज्यादा।`,
+                  )
+                : tx(
+                    `The lighter half is on now (${formatTime(p.horaWindow.halfStart)}–${formatTime(p.horaWindow.halfEnd)}). Same planet, weaker.`,
+                    `अभी हल्का आधा चल रहा है (${formatTime(p.horaWindow.halfStart)}–${formatTime(p.horaWindow.halfEnd)})। वही ग्रह, असर कम।`,
+                  )
             }
           />
           <Item label={tx("Sunrise", "सूर्योदय")} value={formatTime(p.sunrise)} />

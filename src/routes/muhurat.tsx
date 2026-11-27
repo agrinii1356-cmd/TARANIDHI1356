@@ -13,6 +13,7 @@ import { searchMuhurats, type ScoreResult } from "@/lib/panchang/scoring";
 import { amantaMonth } from "@/lib/panchang/engine";
 import { limbEffect } from "@/lib/panchang/effects";
 import { choghadiyaAt } from "@/lib/panchang/sutra";
+import { pakshiAt } from "@/lib/panchang/pakshi";
 import { planAccess, useBilling } from "@/lib/billing";
 import { useT } from "@/lib/prefs";
 import { localName } from "@/lib/panchang/names";
@@ -277,8 +278,46 @@ function MuhuratPage() {
         </p>
 
         <Card className="min-w-0 space-y-4">
+          <PlacePicker
+            id="place"
+            label={lang === "hi" ? "मुहूर्त का स्थान" : "Muhurta place"}
+            value={event}
+            onChange={(p) => {
+              setHere(p, "picked");
+              setResults(null);
+            }}
+          />
+          <button
+            type="button"
+            className="text-sm text-accent underline-offset-2 hover:underline"
+            onClick={() => refreshGps(setHere)}
+          >
+            {lang === "hi" ? "मेरी जगह (GPS)" : "My location (GPS)"}
+          </button>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="start">{lang === "hi" ? "से" : "From"}</Label>
+              <input
+                id="start"
+                type="date"
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+                className="h-12 w-full rounded-md border border-line px-3 text-base"
+              />
+            </div>
+            <div>
+              <Label htmlFor="end">{lang === "hi" ? "तक" : "Until"}</Label>
+              <input
+                id="end"
+                type="date"
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+                className="h-12 w-full rounded-md border border-line px-3 text-base"
+              />
+            </div>
+          </div>
           <div>
-            <Label htmlFor="q">{lang === "hi" ? "काम खोजें" : "Find an activity"}</Label>
+            <Label htmlFor="q">{lang === "hi" ? "सूची में नाम छानें" : "Filter the list by name"}</Label>
             <input
               id="q"
               value={query}
@@ -286,14 +325,13 @@ function MuhuratPage() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") ask();
               }}
-              placeholder={lang === "hi" ? "इंटरव्यू, कॉल, खरीदारी…" : "Interview, call, purchase…"}
+              placeholder={lang === "hi" ? "जैसे फिल्म लॉन्च, इंटरव्यू" : "For example film launch, interview"}
               className="h-11 w-full rounded-md border border-line bg-surface px-3 outline-none focus:border-accent"
             />
             <p className="mt-2 text-xs text-muted">
-              {list.length}
               {lang === "hi"
-                ? " काम। तारीख और Submit यहीं हैं। सूची नीचे है, स्क्रॉल के बाद नहीं।"
-                : " activities. Dates and Submit sit here. The list is below, not after a scroll."}
+                ? "यहाँ काम का नाम लिखें। खाली छोड़ें तो चुनी श्रेणी के सारे काम दिखेंगे। यह मुहूर्त नहीं निकालता। निकालने के लिए नीचे का बटन है।"
+                : "Type the name of the work. Leave it empty to see the whole category. This box does not find the muhurat. The button below does."}
             </p>
           </div>
           {current ? (
@@ -318,61 +356,6 @@ function MuhuratPage() {
                   : current.blurb}
               </p>
             </div>
-          ) : null}
-          <div>
-            <PlacePicker
-              id="place"
-              label={lang === "hi" ? "मुहूर्त का स्थान" : "Muhurta place"}
-              value={event}
-              onChange={(p) => {
-                setHere(p, "picked");
-                setResults(null);
-              }}
-            />
-            <button
-              type="button"
-              className="mt-2 text-sm text-accent underline-offset-2 hover:underline"
-              onClick={() => refreshGps(setHere)}
-            >
-              {lang === "hi" ? "मेरी जगह (GPS)" : "My location (GPS)"}
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="start">{lang === "hi" ? "से" : "From"}</Label>
-              <input
-                id="start"
-                type="date"
-                value={start}
-                onChange={(e) => setStart(e.target.value)}
-                className="h-12 w-full rounded-md border border-line px-3 text-base"
-              />
-            </div>
-            <div>
-              <Label htmlFor="end">{lang === "hi" ? "तक" : "Until"}</Label>
-              <input
-                id="end"
-                type="date"
-                value={end}
-                onChange={(e) => setEnd(e.target.value)}
-                className="h-12 w-full rounded-md border border-line px-3 text-base"
-              />
-            </div>
-          </div>
-          <Button type="button" className="w-full" size="lg" disabled={busy || !current} onClick={ask}>
-            {busy
-              ? lang === "hi"
-                ? "आकाश पढ़ रहा है…"
-                : "Reading the sky…"
-              : `Submit · ${lang === "hi" ? current?.nameHi : current?.name}`}
-          </Button>
-          {blocked ? (
-            <p className="text-base text-bad">
-              {lang === "hi" ? "डेमो खत्म। " : "Demo ended. "}
-              <Link to="/profile" className="underline">
-                {t("pay")}
-              </Link>
-            </p>
           ) : null}
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 truncate text-sm font-medium">
@@ -479,9 +462,31 @@ function MuhuratPage() {
               </div>
             )}
             {current ? (
+              <p className="mt-3 font-display text-2xl">
+                {lang === "hi" ? current.nameHi : current.name}
+              </p>
+            ) : null}
+            {current ? (
               <p className="mt-2 text-sm leading-relaxed text-muted">
                 {catLabel(current.category)} · {current.blurb}{" "}
                 {lang === "hi" ? "होरा का कारक" : "Hora looks for"} {current.karaka.join(", ")}.
+              </p>
+            ) : null}
+            <Button type="button" className="mt-3 w-full" size="lg" disabled={busy || !current} onClick={ask}>
+              {busy
+                ? lang === "hi"
+                  ? "आकाश पढ़ रहा है…"
+                  : "Reading the sky…"
+                : lang === "hi"
+                  ? `${current?.nameHi ?? "काम"} का मुहूर्त निकालें`
+                  : `Find the muhurat · ${current?.name ?? "this work"}`}
+            </Button>
+            {blocked ? (
+              <p className="text-base text-bad">
+                {lang === "hi" ? "डेमो खत्म। " : "Demo ended. "}
+                <Link to="/profile" className="underline">
+                  {t("pay")}
+                </Link>
               </p>
             ) : null}
             </div>
@@ -514,11 +519,14 @@ function MuhuratPage() {
             </Card>
           ) : (
             <div className="space-y-3">
-              <h2 className="text-sm font-medium">
+              <h2 className="font-display text-2xl">
+                {lang === "hi" ? current?.nameHi : current?.name}
+              </h2>
+              <p className="text-sm text-muted">
                 {lang === "hi"
                   ? `${results.priority.length} शुभ मुहूर्त · ${start} से ${end} तक`
                   : `${results.priority.length} open muhurats · ${start} to ${end}`}
-              </h2>
+              </p>
               <ol className="grid gap-2">
                 {results.priority.map((row, i) => (
                   <li key={row.datetime} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2">
@@ -574,7 +582,7 @@ function LimbPress({
   const picked = rows.find((row) => row.id === on) ?? rows[0];
   return (
     <div>
-      <p className="text-xs uppercase tracking-widest text-[#d4b15a]">
+      <p className="text-xs uppercase tracking-widest text-accent">
         {hi ? "अंग दबाएँ, प्रभाव खुलेगा" : "Press a limb. Its effect opens."}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -585,8 +593,8 @@ function LimbPress({
             onClick={() => setOn(row.id)}
             className={
               picked?.id === row.id
-                ? "min-h-10 rounded-full bg-[#d4b15a] px-3 text-sm text-[#1c1408]"
-                : "min-h-10 rounded-full border border-[#d4b15a]/40 px-3 text-sm text-[#f6e7c1]"
+                ? "min-h-10 rounded-full bg-accent px-3 text-sm text-bg"
+                : "min-h-10 rounded-full border border-accent/40 px-3 text-sm text-ink"
             }
           >
             {row.label}
@@ -594,10 +602,10 @@ function LimbPress({
         ))}
       </div>
       {picked ? (
-        <div className="mt-3 rounded-xl border border-[#d4b15a]/30 bg-[#10182c] px-4 py-3">
-          <p className="text-xs uppercase tracking-widest text-[#d4b15a]">{picked.label}</p>
-          <p className="mt-1 font-display text-2xl text-[#ffe08a]">{picked.title}</p>
-          <p className="mt-2 text-base leading-relaxed text-[#f6e7c1]">{picked.body}</p>
+        <div className="mt-3 rounded-xl border border-line bg-surface-2 px-4 py-3">
+          <p className="text-xs uppercase tracking-widest text-accent">{picked.label}</p>
+          <p className="mt-1 font-display text-2xl text-accent">{picked.title}</p>
+          <p className="mt-2 text-base leading-relaxed text-ink">{picked.body}</p>
         </div>
       ) : null}
     </div>
@@ -643,7 +651,19 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
   const pct = (n: number) => `${Math.round(n * 100)}%`;
   const q15 = formatTime(new Date(new Date(p.horaWindow.start).getTime() + 15 * 60000).toISOString());
   const bird = result.pakshi;
-  const birdHelps = bird.activity === "Ruling" || bird.activity === "Eating";
+  const birth = useProfile((s) => s.profile);
+  const birdNow = useMemo(() => {
+    if (!birth) return null;
+    const chart = chartFromProfile(birth);
+    return pakshiAt(
+      new Date(p.sunrise),
+      new Date(p.sunset),
+      chart.janmaNakshatra.index,
+      chart.birthShukla,
+      new Date(result.datetime),
+    ).slice;
+  }, [birth, p.sunrise, p.sunset, result.datetime]);
+  const birdHelps = (birdNow?.yama.act ?? bird.activity) === "Ruling" || (birdNow?.yama.act ?? bird.activity) === "Eating";
   const dirty = result.sutra.cautions.some((c) => /choghadiya|panchak|rahu|yam|mandi|bhadra/i.test(c));
   const clean = result.sutra.blocks.length === 0 && !dirty;
   const golden = clean && result.tara.isShubh && result.chandra.isShubh && firstHalf && birdHelps && result.finalScore >= 78;
@@ -654,13 +674,6 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
     Walking: "चलना — छोटा कदम चल सकता है, बड़ा निर्णय नहीं",
     Sleeping: "नींद — नया काम अभी शुरू न करें",
     Dying: "मृत — हस्ताक्षर, भुगतान और शुरुआत टालें",
-  };
-  const actEn: Record<string, string> = {
-    Ruling: "Ruling — speak, sign and start",
-    Eating: "Eating — take money, a yes, or an intake",
-    Walking: "Walking — a short step can go, not a big lock",
-    Sleeping: "Sleeping — do not start a new thing",
-    Dying: "Dying — do not sign, pay or begin",
   };
   const gandmool = ["Ashwini", "Ashlesha", "Magha", "Jyeshtha", "Mula", "Revati"].includes(p.nakshatra.name);
   const kharmas = p.sunRashi.name === "Dhanu";
@@ -717,38 +730,40 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
   ] as const;
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-[#d4b15a]/50 bg-[#070b18] text-[#f6e7c1] shadow-[0_0_40px_rgba(212,177,90,0.12)]">
+    <article className="overflow-hidden rounded-2xl border border-line bg-surface text-ink">
       <div className="space-y-4 px-4 py-5 sm:px-6">
         <img
           src="/logo.png"
           alt="TaraNidhi"
-          className="mx-auto h-16 w-16 rounded-full border border-[#d4b15a] object-cover object-[center_22%]"
+          className="mx-auto h-16 w-16 rounded-full border border-accent object-cover object-[center_22%]"
         />
         <div className="text-center">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[#d4b15a]">
-            {rank ? (hi ? `मुहूर्त ${rank}` : `Muhurat ${rank}`) + " · " : ""}
-            {name}
+          <p className="font-display text-4xl leading-tight text-ink">{name}</p>
+          <p className="mt-1 text-sm text-accent">
+            {act ? `${hi ? CAT_HI[act.category] ?? act.category : act.category} · ` : ""}
+            {hi ? `यह ${name} का मुहूर्त है` : `This is the ${name} muhurat`}
+            {rank ? (hi ? ` · नंबर ${rank}` : ` · number ${rank}`) : ""}
           </p>
-          <p className="mt-1 font-display text-2xl text-[#fff6dc]">{title}</p>
-          <p className="mt-3 font-display text-4xl tabular-nums text-[#ffe08a]">
+          <p className="mt-2 text-base text-muted">{title}</p>
+          <p className="mt-2 font-display text-3xl tabular-nums text-accent">
             {start}
-            <span className="mx-2 text-lg text-[#d4b15a]">–</span>
+            <span className="mx-2 text-lg text-accent">–</span>
             {end}
           </p>
-          <p className="mt-1 text-sm text-[#cbb892]">
-            {hi ? "शुरुआत की 15 मिनट" : "First 15 minutes"} {start}–{q15}
+          <p className="mt-1 text-sm text-muted">
+            {hi ? "होरा की पहली 15 मिनट। यह पक्षी नहीं है।" : "First 15 minutes of the hora. This is not the bird."} {start}–{q15}
             {golden ? (hi ? " · गोल्डन विंडो" : " · Golden window") : ""}
           </p>
-          <p className="mt-1 text-sm text-[#cbb892]">
+          <p className="mt-1 text-sm text-muted">
             {hi ? "पूरा घंटा। शुरू करें" : "Full hour. Start"} {halfA}–{halfB}
           </p>
           {result.muhurta?.place ? (
-            <p className="mt-1 text-sm text-[#cbb892]">
+            <p className="mt-1 text-sm text-muted">
               {hi ? "जगह" : "Place"} · {result.muhurta.place}
             </p>
           ) : null}
-          <p className="mt-3 text-base text-[#fff6dc]">{activityLine}</p>
-          <p className="mt-1 text-sm text-[#cbb892]">
+          <p className="mt-3 text-base text-ink">{activityLine}</p>
+          <p className="mt-1 text-sm text-muted">
             {hi ? "मुहूर्त" : "Muhurat"} {start}–{end}
             {" · "}
             {hi ? "नक्षत्र" : "Nakshatra"} {nm(p.nakshatra.name)}
@@ -757,25 +772,25 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#d4b15a]/30 bg-[#10182c] px-4 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3">
           <div>
-            <p className="font-display text-3xl tabular-nums text-[#ffe08a]">{result.finalScore}</p>
-            <p className="text-xs uppercase tracking-widest text-[#d4b15a]">
+            <p className="font-display text-3xl tabular-nums text-accent">{result.finalScore}</p>
+            <p className="text-xs uppercase tracking-widest text-accent">
               {closed ? (hi ? "बंद" : "Closed") : nm(result.quality)}
             </p>
           </div>
-          <p className="max-w-[14rem] text-right text-sm leading-snug text-[#fff6dc]">{verdict}</p>
+          <p className="max-w-[14rem] text-right text-sm leading-snug text-ink">{verdict}</p>
         </div>
 
         <ol className="space-y-2 text-sm leading-relaxed text-[#f3e6c4]">
           {points.map((line, i) => (
             <li key={line} className="flex gap-3">
-              <span className="mt-0.5 text-[#d4b15a]">{i + 1}</span>
+              <span className="mt-0.5 text-accent">{i + 1}</span>
               <span>{line}</span>
             </li>
           ))}
         </ol>
-        <p className="text-sm leading-relaxed text-[#fff6dc]">
+        <p className="text-sm leading-relaxed text-ink">
           {starFit
             ? hi
               ? `${nm(p.nakshatra.name)} इस काम के नक्षत्रों में है। इसीलिए यह घंटा ऊपर आया।`
@@ -785,9 +800,9 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
               : `${nm(p.nakshatra.name)} is not in this work's star list. The list is ${act?.preferredNakshatra.map((s) => nm(s)).join(", ") ?? ""}.`}
         </p>
 
-        <div className="space-y-3 rounded-xl border border-[#d4b15a]/25 bg-[#0c1224] px-4 py-3 text-sm leading-relaxed">
+        <div className="space-y-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm leading-relaxed">
           <div>
-            <p className="text-xs uppercase tracking-widest text-[#d4b15a]">{hi ? "1 · इस घंटे के अंग" : "1 · The limbs of this hour"}</p>
+            <p className="text-xs uppercase tracking-widest text-accent">{hi ? "1 · इस घंटे के अंग" : "1 · The limbs of this hour"}</p>
             <p className="mt-2">
               {hi
                 ? `लग्न ${nm(result.sutra.lagna)}। होरा ${nm(p.horaLord)}, ${firstHalf ? "मुख्य" : "उपहोरा"} (${halfA}–${halfB})। चौघड़िया ${chog ? `${chogHi[chog.name] ?? chog.name}, ${chog.good ? "साथ देता है" : "सावधानी"}` : "रात है, दिन का चौघड़िया नहीं"}। नक्षत्र ${nm(p.nakshatra.name)}। ताराबल ${nm(result.tara.name)}। ग्रह बल ${strong.length ? strong.join(", ") + " दिग्बल" : "इस लग्न में कोई ग्रह दिग्बल नहीं"}।`
@@ -795,7 +810,7 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
             </p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-widest text-[#d4b15a]">{hi ? "2 · क्या साथ है, क्या टालें" : "2 · What supports, what to hold"}</p>
+            <p className="text-xs uppercase tracking-widest text-accent">{hi ? "2 · क्या साथ है, क्या टालें" : "2 · What supports, what to hold"}</p>
             <p className="mt-2">
               {hi
                 ? `चंद्रबल ${result.chandra.distance}${result.chandra.isShubh ? ", साथ है" : ", साथ नहीं"}। पक्ष ${nm(p.tithi.paksha)}, तिथि ${nm(p.tithi.name)}। जन्म नक्षत्र से यह ${nm(result.tara.name)} है।`
@@ -839,18 +854,22 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
             )}
           </div>
           <div>
-            <p className="text-xs uppercase tracking-widest text-[#d4b15a]">{hi ? "3 · इस खिड़की को कैसे पढ़ें" : "3 · How to read this window"}</p>
+            <p className="text-xs uppercase tracking-widest text-accent">{hi ? "3 · इस खिड़की को कैसे पढ़ें" : "3 · How to read this window"}</p>
             <p className="mt-2">
               {hi
-                ? `शुरुआत की 15 मिनट ${start}–${q15} है। ${golden ? "यह गोल्डन विंडो है। नवतार, चंद्रबल, मुख्य आधा, पक्षी और बंद सूत्र सब मिल गए। यहीं शुरू करें।" : "गोल्डन नहीं। गोल्डन तभी जब नवतार मित्र हो, चंद्रबल साथ दे, मुख्य आधा हो, पक्षी शासन या भोजन में हो, और राहु, यम, माण्डी, पंचक, भद्रा, खराब चौघड़िया न हों।"}`
-                : `The first 15 minutes are ${start}–${q15}. ${golden ? "This is the golden window. Navtara, the Moon, the first half, the bird and the closed sutras all agree. Start here." : "Not golden. Golden needs a friend navtara, a supporting Moon, the first half, the bird Ruling or Eating, and no Rahu, Yam, Mandi, Panchak, Bhadra or a bad choghadiya."}`}
+                ? `होरा की पहली 15 मिनट ${start}–${q15} ग्रह की घड़ी है, पक्षी की नहीं। ${golden ? "यह गोल्डन विंडो है। नवतार, चंद्रबल, मुख्य आधा, पक्षी और बंद सूत्र सब मिल गए।" : "गोल्डन नहीं। गोल्डन तभी जब नवतार मित्र हो, चंद्रबल साथ दे, मुख्य आधा हो, पक्षी शासन या भोजन में हो, और राहु, यम, माण्डी, पंचक, भद्रा, खराब चौघड़िया न हों।"}`
+                : `The hora's first 15 minutes, ${start}–${q15}, belong to the planet's clock, not the bird. ${golden ? "This is the golden window. Navtara, the Moon, the first half, the bird and the closed sutras all agree." : "Not golden. Golden needs a friend navtara, a supporting Moon, the first half, the bird Ruling or Eating, and no Rahu, Yam, Mandi, Panchak, Bhadra or a bad choghadiya."}`}
             </p>
             <p className="mt-2">
-              {hi
-                ? `आपका पक्षी ${birdHi[bird.bird] ?? bird.bird} है। इस घंटे में यह ${actHi[bird.activity] ?? bird.activity}। याम ${bird.yama}, ${bird.dayHalf === "Day" ? "दिन" : "रात"}। ${birdHelps ? "यह काम के साथ है।" : "यह काम के साथ नहीं है।"}`
-                : `Your bird is the ${bird.bird}. This hour it is ${actEn[bird.activity] ?? bird.activity}. Yama ${bird.yama}, ${bird.dayHalf.toLowerCase()}. ${birdHelps ? "It supports the work." : "It does not support the work."}`}
+              {birdNow
+                ? hi
+                  ? `पंच पक्षी, ${name}: जन्म पक्षी ${birdHi[bird.bird] ?? bird.bird}। बड़ा याम ${birdNow.yama.yama} (${birdNow.yama.half === "Day" ? "दिन" : "रात"}) ${actHi[birdNow.yama.act] ?? birdNow.yama.act} है, ${formatTime(birdNow.yama.from)}–${formatTime(birdNow.yama.until)}। अंदर का टुकड़ा ${actHi[birdNow.sub.act] ?? birdNow.sub.act} है, ${formatTime(birdNow.sub.from)}–${formatTime(birdNow.sub.until)} (${birdNow.sub.minutes} मिनट)। शुरुआत के 3 मिनट ${formatTime(birdNow.seedFrom)}–${formatTime(birdNow.seedUntil)}: ${birdNow.sub.act === "Ruling" ? "बात, हस्ताक्षर या शुरुआत का बीज बोएँ।" : birdNow.sub.act === "Eating" ? "पैसे, हाँ या स्वीकार का बीज बोएँ।" : birdNow.sub.act === "Walking" ? "केवल छोटा कदम। बड़ा निर्णय नहीं।" : birdNow.sub.act === "Sleeping" ? "नया काम शुरू न करें।" : "हस्ताक्षर, भुगतान और शुरुआत टालें।"} ${birdNow.yama.windows15.length ? `15 मिनट की खिड़कियाँ इसी याम की हैं क्योंकि याम शासन या भोजन का है।${birdNow.win15 ? ` अभी वाली खिड़की ${formatTime(birdNow.win15.from)}–${formatTime(birdNow.win15.until)}।` : ""}` : " यह याम शासन या भोजन नहीं, इसलिए 15 मिनट की शुभ खिड़की नहीं बनती।"} ${birdNow.sub.act === "Ruling" || birdNow.sub.act === "Eating" ? "इस टुकड़े में पक्षी इस मुहूर्त के साथ है।" : "इस टुकड़े में पक्षी इस मुहूर्त के साथ नहीं। शासन या भोजन वाला टुकड़ा आने दें।"}`
+                  : `Panch pakshi for ${name}: birth bird ${bird.bird}. The long block ${birdNow.yama.yama} (${birdNow.yama.half.toLowerCase()}) is ${birdNow.yama.act}, ${formatTime(birdNow.yama.from)}–${formatTime(birdNow.yama.until)}. The slice inside it is ${birdNow.sub.act}, ${formatTime(birdNow.sub.from)}–${formatTime(birdNow.sub.until)} (${birdNow.sub.minutes} min). The first 3 minutes, ${formatTime(birdNow.seedFrom)}–${formatTime(birdNow.seedUntil)}: ${birdNow.sub.act === "Ruling" ? "sow a talk, a signature or a start." : birdNow.sub.act === "Eating" ? "sow money, a yes or an acceptance." : birdNow.sub.act === "Walking" ? "only a small step, not a big decision." : birdNow.sub.act === "Sleeping" ? "do not start a new thing." : "do not sign, pay or begin."} ${birdNow.yama.windows15.length ? `Fifteen-minute windows exist because this block is Ruling or Eating.${birdNow.win15 ? ` The one now is ${formatTime(birdNow.win15.from)}–${formatTime(birdNow.win15.until)}.` : ""}` : " This block is not Ruling or Eating, so there is no auspicious 15-minute window."} ${birdNow.sub.act === "Ruling" || birdNow.sub.act === "Eating" ? "In this slice the bird supports the muhurat." : "In this slice the bird does not support the muhurat. Wait for a Ruling or Eating slice."}`
+                : hi
+                  ? `पंच पक्षी: जन्म पक्षी ${birdHi[bird.bird] ?? bird.bird}। याम ${bird.yama} (${bird.dayHalf === "Day" ? "दिन" : "रात"}) ${actHi[bird.activity] ?? bird.activity}।`
+                  : `Panch pakshi: birth bird ${bird.bird}. Yama ${bird.yama} (${bird.dayHalf}) is ${bird.activity}.`}
             </p>
-            <p className="mt-2 text-[#cbb892]">
+            <p className="mt-2 text-muted">
               <Link to="/pakshi" className="underline">{hi ? "पक्षी का पूरा चक्र" : "Full bird clock"}</Link>
               {" · "}
               <Link to="/profile" className="underline">{hi ? "ऐप कैसे चलता है" : "How to use the app"}</Link>
@@ -936,8 +955,8 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
           ]}
         />
 
-        <details className="rounded-xl border border-[#d4b15a]/25 bg-[#0c1224] px-3 py-2 text-xs text-[#cbb892]">
-          <summary className="cursor-pointer py-1 text-sm text-[#ffe08a]">
+        <details className="rounded-xl border border-line bg-surface-2 px-3 py-2 text-xs text-muted">
+          <summary className="cursor-pointer py-1 text-sm text-accent">
             {hi ? "पूरा हिसाब और कुंडली" : "Full count and charts"}
           </summary>
           <p className="mt-2">
@@ -948,7 +967,7 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
               <div key={label} className="grid grid-cols-[5.5rem_1fr_2rem] items-center gap-2">
                 <span>{label} {weight}</span>
                 <span className="h-1 overflow-hidden rounded-full bg-[#1c2744]">
-                  <span className="block h-full bg-[#d4b15a]" style={{ width: `${score}%` }} />
+                  <span className="block h-full bg-accent" style={{ width: `${score}%` }} />
                 </span>
                 <span className="text-right tabular-nums">{score}</span>
               </div>

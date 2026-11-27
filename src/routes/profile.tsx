@@ -6,13 +6,12 @@ import { dashaFor, getBirthChart } from "@/lib/panchang/engine";
 import { navamsaSign } from "@/lib/panchang/gates";
 import { RASHIS } from "@/lib/panchang/constants";
 import { localName } from "@/lib/panchang/names";
-import { chartFromProfile, ledgerCsv, rememberAccount, saveScriptUrl, scriptUrl, useProfile, type Profile } from "@/lib/panchang/store";
+import { chartFromProfile, rememberAccount, useProfile, type Profile } from "@/lib/panchang/store";
 import {
   TIER_CHARTS,
   TIER_MONTH,
   chartAllowance,
   daysLeft,
-  makeActivationKey,
   planAccess,
   tierYear,
   useBilling,
@@ -48,10 +47,6 @@ function ProfilePage() {
   const [payPlan, setPayPlan] = useState<{ tier: Tier; span: "month" | "year" } | null>(null);
   const [keyText, setKeyText] = useState("");
   const [keyMsg, setKeyMsg] = useState("");
-  const [madeKey, setMadeKey] = useState("");
-  const [keyTier, setKeyTier] = useState<Tier>("premium");
-  const [keyDays, setKeyDays] = useState(365);
-  const [script, setScript] = useState(() => scriptUrl());
   if (!profile) return null;
   const chart = chartFromProfile(profile);
   const dasha = dashaFor(chart, new Date());
@@ -187,6 +182,11 @@ function ProfilePage() {
 
       <Card>
         <h2 className="font-display text-xl">{lang === "hi" ? "D1 जन्म कुंडली" : "D1 birth chart"}</h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted">
+          {lang === "hi"
+            ? "ग्रह पृथ्वी केंद्र से देखे गए हैं, लाहिरी अयनांश के साथ। पुरानी सूर्य-केंद्र गणना हटा दी गई है। अंश राशि के अंदर का कोण है।"
+            : "Planets are seen from the Earth, with the Lahiri ayanamsha. The old Sun-centered calculation is gone. The degrees are the angle inside the sign."}
+        </p>
         <p className="mt-1 text-sm text-muted">
           {lang === "hi" ? "लग्न" : "Lagna"} {localName(chart.lagna, lang)} · {lang === "hi" ? "चंद्र" : "Moon"}{" "}
           {localName(chart.janmaRashi.name, lang)} · {localName(chart.janmaNakshatra.name, lang)}
@@ -196,7 +196,7 @@ function ProfilePage() {
             <li key={g.name} className="flex justify-between gap-3">
               <span>{localName(g.name, lang)}</span>
               <span className="text-right text-muted">
-                {localName(g.rashi, lang)} · {g.houseFromLagna} · {localName(g.nakshatra, lang)} p{g.pada}
+                {localName(g.rashi, lang)} {signDeg(g.lon)} · {g.houseFromLagna} · {localName(g.nakshatra, lang)} p{g.pada}
                 {g.digbal ? (lang === "hi" ? " · दिग्बल" : " · digbal") : ""}
               </span>
             </li>
@@ -218,6 +218,9 @@ function ProfilePage() {
             </li>
           ))}
         </ul>
+        <Link to="/report" className="mt-4 inline-block text-sm text-accent">
+          {lang === "hi" ? "भाव का अर्थ और मोबाइल अंक" : "House meanings and the mobile number"}
+        </Link>
       </Card>
       <Card>
         <h2 className="font-display text-xl">{lang === "hi" ? "इस समय का लग्न" : "Lagna of this moment"}</h2>
@@ -312,98 +315,11 @@ function ProfilePage() {
           {lang === "hi" ? "चाबी लगाएँ" : "Activate key"}
         </Button>
         {keyMsg ? <p className="mt-2 text-sm">{keyMsg}</p> : null}
-        <div className="mt-6 border-t border-line pt-4">
-          <p className="text-sm font-medium">
-            {lang === "hi" ? "क्लाइंट के लिए चाबी बनाएँ" : "Make a key for a client"}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(["basic", "premium", "platinum"] as const).map((tier) => (
-              <button
-                key={tier}
-                type="button"
-                onClick={() => setKeyTier(tier)}
-                className={
-                  keyTier === tier
-                    ? "min-h-10 rounded-full bg-ink px-3 text-sm text-bg"
-                    : "min-h-10 rounded-full border border-line px-3 text-sm"
-                }
-              >
-                {tier} · {TIER_CHARTS[tier]}
-              </button>
-            ))}
-            {[30, 365].map((days) => (
-              <button
-                key={days}
-                type="button"
-                onClick={() => setKeyDays(days)}
-                className={
-                  keyDays === days
-                    ? "min-h-10 rounded-full bg-ink px-3 text-sm text-bg"
-                    : "min-h-10 rounded-full border border-line px-3 text-sm"
-                }
-              >
-                {days} {lang === "hi" ? "दिन" : "days"}
-              </button>
-            ))}
-          </div>
-          <Button
-            variant="secondary"
-            className="mt-3 w-full"
-            onClick={() => {
-              const key = makeActivationKey(keyTier, keyDays);
-              setMadeKey(key);
-              rememberAccount({
-                name: profile.name,
-                email: profile.email || "",
-                whatsapp: profile.whatsapp || "",
-                city: profile.city,
-                plan: `key-${keyTier}-${keyDays}`,
-              });
-            }}
-          >
-            {lang === "hi" ? "चाबी निकालें" : "Generate key"}
-          </Button>
-          {madeKey ? <p className="mt-2 break-all font-mono text-base">{madeKey}</p> : null}
-          <Button
-            variant="ghost"
-            className="mt-3 w-full"
-            onClick={() => {
-              const blob = new Blob([ledgerCsv()], { type: "text/csv" });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = "taranidhi-accounts.csv";
-              a.click();
-              URL.revokeObjectURL(url);
-            }}
-          >
-            {lang === "hi" ? "रजिस्टर की CSV डाउनलोड करें" : "Download the register CSV"}
-          </Button>
-          <label className="mt-4 block text-sm">
-            {lang === "hi" ? "Apps Script URL" : "Apps Script URL"}
-            <input
-              value={script}
-              onChange={(e) => setScript(e.target.value)}
-              placeholder="https://script.google.com/macros/s/.../exec"
-              className="mt-1 w-full rounded-xl border border-line bg-surface px-3 py-3 text-sm"
-            />
-          </label>
-          <Button
-            variant="secondary"
-            className="mt-2 w-full"
-            onClick={() => {
-              saveScriptUrl(script);
-              setKeyMsg(lang === "hi" ? "स्क्रिप्ट पता सेव हो गया। अगला रजिस्टर शीट में जाएगा।" : "Script address saved. The next register goes to the sheet.");
-            }}
-          >
-            {lang === "hi" ? "स्क्रिप्ट पता सेव करें" : "Save script address"}
-          </Button>
-          <p className="mt-2 text-sm text-muted">
-            {lang === "hi"
-              ? "बैंक भुगतान खुद नहीं बताता। UPI के बाद एक बटन इस फोन को चालू करता है। चाबी क्लाइंट को आप देते हैं। नाम, ईमेल और व्हाट्सएप इस फोन पर और CSV में रहते हैं।"
-              : "The bank does not tell this app that money arrived. After UPI, one button turns this phone on. You send the key to a client. Name, email and WhatsApp stay on this phone and in the CSV."}
-          </p>
-        </div>
+        <p className="mt-4 text-sm leading-relaxed text-muted">
+          {lang === "hi"
+            ? "चाबी इस पन्ने पर नहीं बनती। तीन दिन के डेमो के बाद ज्योतिषी अलग ऐक्टिवेटर से चाबी बनाकर भेजते हैं। आप केवल ऊपर वाली चाबी लगाते हैं, या UPI से प्लान चालू करते हैं।"
+            : "This page cannot mint a key. After the three-day demo the astrologer sends a key from a separate activator. You only paste the key above, or start a plan with UPI."}
+        </p>
       </Card>
 
       <Card>
@@ -427,9 +343,32 @@ function ProfilePage() {
       </Card>
 
       <Card>
+        <h2 className="font-display text-xl">{lang === "hi" ? "सेवाएँ" : "Services"}</h2>
+        <p className="mt-2 text-sm leading-relaxed">
+          {lang === "hi"
+            ? "TaraNidhi जन्म नक्षत्र से समय पढ़ता है। विवाह का अध्याय अभी रुका है।"
+            : "TaraNidhi reads time from the birth star. The marriage chapter is on hold."}
+        </p>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+          <li>{lang === "hi" ? "रोज़ के काम और बड़े फैसलों का मुहूर्त" : "Muhurat for daily work and rare decisions"}</li>
+          <li>{lang === "hi" ? "D1 और D9, हर ग्रह का भाव" : "D1 and D9, and the house of each planet"}</li>
+          <li>{lang === "hi" ? "मोबाइल और नाम का अंक योग" : "Digit-sum of the mobile number and the name"}</li>
+          <li>{lang === "hi" ? "दिन का पंचांग और पंच पक्षी" : "The day's panchang and Panch Pakshi"}</li>
+        </ul>
+        <p className="mt-3 text-sm text-muted">
+          {lang === "hi"
+            ? "भुगतान occultviision1@axl पर। चाबी भुगतान के बाद ज्योतिषी भेजते हैं। यह पन्ना चाबी नहीं छापता।"
+            : "Payment is to occultviision1@axl. The astrologer sends the key after payment. This page does not print a key."}
+        </p>
+        <Link to="/report" className="mt-3 inline-block text-sm text-accent">
+          {lang === "hi" ? "रिपोर्ट खोलें" : "Open the report"}
+        </Link>
+      </Card>
+
+      <Card>
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-xl">Catalog</h2>
-          <span className="text-sm text-muted">{ACTIVITIES.length} intents</span>
+          <h2 className="font-display text-xl">{lang === "hi" ? "कामों की सूची" : "Work list"}</h2>
+          <span className="text-sm text-muted">{ACTIVITIES.filter((a) => !isHeld(a)).length}</span>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {CATEGORIES.map((c) => (
@@ -439,11 +378,18 @@ function ProfilePage() {
           ))}
         </div>
         <Link to="/muhurat" className="mt-4 inline-block text-sm text-accent">
-          Search muhurats
+          {lang === "hi" ? "मुहूर्त में श्रेणी चुनें" : "Pick a category in Muhurat"}
         </Link>
       </Card>
     </div>
   );
+}
+
+function signDeg(lon: number) {
+  const within = ((lon % 360) + 360) % 360 % 30;
+  const deg = Math.floor(within);
+  const min = Math.floor((within - deg) * 60);
+  return `${deg}°${String(min).padStart(2, "0")}′`;
 }
 
 function wallNow(tz: number) {

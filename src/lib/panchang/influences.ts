@@ -1,4 +1,5 @@
 import { planetSidereal, sidereal, sunLongitude, toJulianDay, localToUtc, trueNodeSidereal } from "./astronomy";
+import { pakshiAt } from "./pakshi";
 
 export const BIRDS = ["Vulture", "Owl", "Crow", "Cock", "Peacock"] as const;
 export type Bird = (typeof BIRDS)[number];
@@ -34,16 +35,6 @@ export function birthBird(nakshatraIndex: number, shukla: boolean): Bird {
   return bands.find(([end]) => i < end)?.[1] ?? "Crow";
 }
 
-const WEEK_START: Record<number, number> = {
-  0: 0,
-  1: 1,
-  2: 0,
-  3: 1,
-  4: 2,
-  5: 3,
-  6: 4,
-};
-
 export type PakshiReading = {
   bird: Bird;
   activity: BirdAct;
@@ -65,31 +56,21 @@ export function panchpakshiAt(
   sunset: Date,
   janmaNakshatra: number,
   birthShukla: boolean,
-  nowShukla: boolean,
+  _nowShukla: boolean,
 ): PakshiReading {
   const bird = birthBird(janmaNakshatra, birthShukla);
-  const birdIndex = BIRDS.indexOf(bird);
-  let start = WEEK_START[local.getDay()] ?? 0;
-  let dir = 1;
-  if (!nowShukla) {
-    start = (start + 4) % 5;
-    dir = -1;
-  }
-  const day = local >= sunrise && local < sunset;
-  if (!day) start = (start + 2 * dir + 50) % 5;
-  const early = local < sunrise;
-  const from = day ? sunrise : early ? new Date(sunset.getTime() - 24 * 3600000) : sunset;
-  const to = day ? sunset : early ? sunrise : new Date(sunrise.getTime() + 24 * 3600000);
-  const span = Math.max(1, to.getTime() - from.getTime());
-  let yama = Math.floor(((local.getTime() - from.getTime()) / span) * 5);
-  if (yama < 0) yama = 0;
-  if (yama > 4) yama = 4;
-  const rel = (birdIndex - start + 50) % 5;
-  const actIndex = (dir === 1 ? rel + yama : rel - yama + 50) % 5;
-  const activity = BIRD_ACTS[actIndex];
+  const slice = pakshiAt(sunrise, sunset, janmaNakshatra, birthShukla, local).slice;
+  const activity = slice?.yama.act ?? "Walking";
   const score =
     activity === "Ruling" ? 100 : activity === "Eating" ? 82 : activity === "Walking" ? 58 : activity === "Sleeping" ? 32 : 12;
-  return { bird, activity, yama: yama + 1, dayHalf: day ? "Day" : "Night", friends: FRIENDS[bird], score };
+  return {
+    bird,
+    activity,
+    yama: slice?.yama.yama ?? 1,
+    dayHalf: slice?.yama.half ?? "Day",
+    friends: FRIENDS[bird],
+    score,
+  };
 }
 
 const GOCHAR_HOUSES: Record<string, number[]> = {

@@ -25,21 +25,39 @@
 }
 
 html[data-theme="dark"] {
-  --color-bg: #141210;
-  --color-surface: #1f1b17;
-  --color-surface-2: #2a241e;
-  --color-ink: #f3efe6;
-  --color-muted: #b7aea0;
-  --color-subtle: #8f877c;
-  --color-line: #3a332c;
-  --color-accent: #e0a090;
-  --color-accent-fg: #1c1916;
-  --color-good: #8fcea0;
-  --color-warn: #e2c08a;
-  --color-bad: #e0a090;
-  --color-good-soft: #243028;
-  --color-warn-soft: #332818;
-  --color-bad-soft: #3a2822;
+  --color-bg: #1a120c;
+  --color-surface: #2a1c14;
+  --color-surface-2: #3a281c;
+  --color-ink: #f6e7c1;
+  --color-muted: #e0b57a;
+  --color-subtle: #c4926a;
+  --color-line: #5a3a28;
+  --color-accent: #e8a060;
+  --color-accent-fg: #1a120c;
+  --color-good: #e8c48a;
+  --color-warn: #e0a060;
+  --color-bad: #e09070;
+  --color-good-soft: #3a2818;
+  --color-warn-soft: #3a2414;
+  --color-bad-soft: #3a2018;
+}
+
+html[data-theme="professional"] {
+  --color-bg: #f6efe4;
+  --color-surface: #fffaf3;
+  --color-surface-2: #f0e2d0;
+  --color-ink: #3b2418;
+  --color-muted: #7a5340;
+  --color-subtle: #a07858;
+  --color-line: #e4d0bc;
+  --color-accent: #9a3412;
+  --color-accent-fg: #fffaf3;
+  --color-good: #6b3a22;
+  --color-warn: #9a3412;
+  --color-bad: #7c2d12;
+  --color-good-soft: #f6e6d4;
+  --color-warn-soft: #f8e0c8;
+  --color-bad-soft: #f6d2c4;
 }
 
 html[data-theme="divine"] {
@@ -58,25 +76,6 @@ html[data-theme="divine"] {
   --color-good-soft: #fde7d0;
   --color-warn-soft: #f8e0c8;
   --color-bad-soft: #f6d2c4;
-}
-
-html[data-theme="professional"] {
-  --color-bg: #eef2f6;
-  --color-surface: #ffffff;
-  --color-surface-2: #e4ebf2;
-  --color-ink: #10243e;
-  --color-muted: #4e6278;
-  --color-subtle: #7b8b9c;
-  --color-line: #d3dde7;
-  --color-accent: #0f4c81;
-  --color-accent-fg: #f7fafc;
-  --color-good: #0f6b4c;
-  --color-warn: #8a5a12;
-  --color-bad: #8f2d2d;
-  --color-good-soft: #e5f3ec;
-  --color-warn-soft: #f6ecd8;
-  --color-bad-soft: #f8e6e6;
-  --font-display: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
 }
 
 @layer base {

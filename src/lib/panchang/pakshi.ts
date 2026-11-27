@@ -188,3 +188,35 @@ export function tamilPakshiDay(
 
   return { bird, birdTa: BIRD_TA[bird], slots, goodWindows };
 }
+
+/** The yama and the short slice that contain `when`, plus the first 3 minutes of that slice. */
+export function findPakshiSlice(day: PakshiDay, when: Date) {
+  const t = when.getTime();
+  for (const yama of day.slots) {
+    const y0 = new Date(yama.from).getTime();
+    const y1 = new Date(yama.until).getTime();
+    if (t < y0 || t >= y1) continue;
+    const sub = yama.apaharams.find((a) => t >= new Date(a.from).getTime() && t < new Date(a.until).getTime());
+    if (!sub) return null;
+    const seedFrom = new Date(sub.from);
+    const seedUntil = new Date(Math.min(new Date(sub.until).getTime(), seedFrom.getTime() + 3 * 60000));
+    const win15 =
+      yama.windows15.find((w) => t >= new Date(w.from).getTime() && t < new Date(w.until).getTime()) ?? null;
+    return { yama, sub, seedFrom: seedFrom.toISOString(), seedUntil: seedUntil.toISOString(), win15 };
+  }
+  return null;
+}
+
+/** Tamil clock for a wall-clock instant. Before sunrise, the previous night is used. */
+export function pakshiAt(sunrise: Date, sunset: Date, janmaNakshatra: number, birthShukla: boolean, when: Date) {
+  let rise = sunrise;
+  let set = sunset;
+  let next = new Date(sunrise.getTime() + 86400000);
+  if (when.getTime() < sunrise.getTime()) {
+    rise = new Date(sunrise.getTime() - 86400000);
+    set = new Date(sunset.getTime() - 86400000);
+    next = sunrise;
+  }
+  const day = tamilPakshiDay(rise, set, next, janmaNakshatra, birthShukla, rise.getDay());
+  return { day, slice: findPakshiSlice(day, when) };
+}

@@ -15,7 +15,7 @@ export const usePrefs = create<Prefs>()(
   persist(
     (set) => ({
       lang: "hi",
-      theme: "light",
+      theme: "divine",
       setLang: (lang) => set({ lang }),
       setTheme: (theme) => set({ theme }),
     }),
@@ -30,6 +30,7 @@ const en = {
   pakshi: "Pakshi",
   calendar: "Calendar",
   nidhi: "Nidhi",
+  report: "Report",
   chart: "Your chart",
   editChart: "Edit birth chart",
   addChart: "Add a chart",
@@ -60,6 +61,7 @@ const hi: Record<keyof typeof en, string> = {
   pakshi: "पक्षी",
   calendar: "कैलेंडर",
   nidhi: "निधि",
+  report: "रिपोर्ट",
   chart: "आपकी कुंडली",
   editChart: "कुंडली बदलें",
   addChart: "एक और कुंडली",

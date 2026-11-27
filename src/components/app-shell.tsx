@@ -1,23 +1,24 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bird, CalendarDays, Compass, Home, Search, UserRound } from "lucide-react";
+import { Bird, CalendarDays, Compass, FileText, Home, Search, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { chartAllowance, daysLeft, planAccess, useBilling } from "@/lib/billing";
-import { useT } from "@/lib/prefs";
+import { usePrefs, useT } from "@/lib/prefs";
 
 const NAV = [
   { to: "/", key: "today", icon: Home },
   { to: "/muhurat", key: "muhurat", icon: Search },
-  { to: "/calendar", key: "calendar", icon: CalendarDays },
   { to: "/panchang", key: "panchang", icon: Compass },
+  { to: "/report", key: "report", icon: FileText },
   { to: "/profile", key: "nidhi", icon: UserRound },
 ] as const;
 
 const SIDE = [
   NAV[0],
   NAV[1],
-  { to: "/pakshi", key: "pakshi", icon: Bird },
   NAV[2],
+  { to: "/pakshi", key: "pakshi", icon: Bird },
+  { to: "/calendar", key: "calendar", icon: CalendarDays },
   NAV[3],
   NAV[4],
 ] as const;
@@ -27,6 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const billing = useBilling();
   const access = planAccess(billing);
   const { t, lang } = useT();
+  const setLang = usePrefs((s) => s.setLang);
   const [help, setHelp] = useState(false);
   const left = daysLeft(access.until);
   const untilText = access.until
@@ -116,9 +118,38 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="block font-display text-2xl leading-none">TaraNidhi</span>
             <span className="mt-1 block truncate text-xs text-muted">{validity}</span>
           </span>
+          <div className="ml-auto flex shrink-0 gap-1">
+            <button
+              type="button"
+              onClick={() => setLang("hi")}
+              className={lang === "hi" ? "rounded-full bg-ink px-3 py-1 text-xs text-bg" : "rounded-full border border-line px-3 py-1 text-xs"}
+            >
+              हिं
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang("en")}
+              className={lang === "en" ? "rounded-full bg-ink px-3 py-1 text-xs text-bg" : "rounded-full border border-line px-3 py-1 text-xs"}
+            >
+              EN
+            </button>
+          </div>
         </header>
-        <header className="hidden items-center justify-end border-b border-line px-8 py-4 xl:flex">
-          <span className="text-xs uppercase tracking-[0.16em] text-muted">TaraNidhi · live</span>
+        <header className="hidden items-center justify-end gap-2 border-b border-line px-8 py-4 lg:flex">
+          <button
+            type="button"
+            onClick={() => setLang("hi")}
+            className={lang === "hi" ? "rounded-full bg-ink px-3 py-1 text-xs text-bg" : "rounded-full border border-line px-3 py-1 text-xs"}
+          >
+            हिं
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang("en")}
+            className={lang === "en" ? "rounded-full bg-ink px-3 py-1 text-xs text-bg" : "rounded-full border border-line px-3 py-1 text-xs"}
+          >
+            EN
+          </button>
         </header>
         <main className="mx-auto w-full min-w-0 max-w-3xl px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:max-w-5xl lg:px-8 lg:pb-12 lg:pt-8">
           {children}
@@ -131,13 +162,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <button
         type="button"
         onClick={() => setHelp((v) => !v)}
-        className="fixed bottom-20 right-3 z-40 rounded-full bg-[#1c1408] px-4 py-2 text-sm text-[#ffe08a] lg:bottom-6"
+        className="fixed bottom-20 right-3 z-40 rounded-full bg-ink px-4 py-2 text-sm text-bg lg:bottom-6"
       >
         {lang === "hi" ? "सहायता" : "Help"}
       </button>
       {help ? (
-        <div className="fixed bottom-32 right-3 z-40 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-[#d4b15a] bg-[#070b18] p-4 text-sm leading-relaxed text-[#f6e7c1] lg:bottom-16">
-          <p className="font-display text-lg text-[#ffe08a]">TaraNidhi</p>
+        <div className="fixed bottom-32 right-3 z-40 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-surface p-4 text-sm leading-relaxed text-ink shadow-lg lg:bottom-16">
+          <p className="font-display text-lg">TaraNidhi</p>
           <ol className="mt-2 list-decimal space-y-2 pl-4">
             <li>{lang === "hi" ? "निधि में जन्म तिथि, समय और शहर भरें।" : "In Nidhi, save birth date, time and city."}</li>
             <li>{lang === "hi" ? "मुहूर्त में काम चुनें। तारीख उसी के नीचे है, सूची के बाद नहीं।" : "On Muhurat, pick the work. The dates sit under the category, not after the long list."}</li>
