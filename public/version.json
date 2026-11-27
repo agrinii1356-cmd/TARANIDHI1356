@@ -1,6 +1,6 @@
 {
   "app": "TaraNidhi",
   "channel": "cloudflare",
-  "commit": "geocentric-chart",
+  "commit": "73db78c",
   "note": "Earth-centered planets, report tab, keys only on /activator"
 }
