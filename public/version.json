@@ -1,6 +1,6 @@
 {
   "app": "TaraNidhi",
-  "channel": "preview",
-  "commit": "pending",
+  "channel": "cloudflare",
+  "commit": "5f878e5",
   "note": "Live update test stamp"
 }
