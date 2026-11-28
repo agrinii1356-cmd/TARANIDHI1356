@@ -1,6 +1,6 @@
 {
   "app": "TaraNidhi",
   "channel": "cloudflare",
-  "commit": "back-bar",
-  "note": "Back and switcher on panchang, bird, chart and month"
+  "commit": "cb259f0",
+  "note": "Back switcher plus the chart fixes"
 }
