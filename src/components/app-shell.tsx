@@ -23,6 +23,15 @@ const SIDE = [
   NAV[4],
 ] as const;
 
+const ALMANAC = ["/", "/panchang", "/pakshi", "/report", "/calendar"] as const;
+
+const JUMPS = [
+  { to: "/panchang", hi: "पूरा पंचांग", en: "Full panchang" },
+  { to: "/pakshi", hi: "पक्षी", en: "Bird" },
+  { to: "/report", hi: "कुंडली और अंक", en: "Chart" },
+  { to: "/calendar", hi: "महीना", en: "Month" },
+] as const;
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const billing = useBilling();
@@ -151,6 +160,33 @@ export function AppShell({ children }: { children: ReactNode }) {
             EN
           </button>
         </header>
+        {ALMANAC.includes(pathname as (typeof ALMANAC)[number]) ? (
+          <div className="sticky top-0 z-30 flex items-center gap-2 overflow-x-auto border-b border-line bg-bg/95 px-4 py-2 backdrop-blur">
+            <Link
+              to="/"
+              className={
+                pathname === "/"
+                  ? "shrink-0 rounded-full bg-ink px-3 py-2 text-sm text-bg"
+                  : "shrink-0 rounded-full border border-line bg-surface px-3 py-2 text-sm"
+              }
+            >
+              {pathname === "/" ? (lang === "hi" ? "आज" : "Today") : lang === "hi" ? "← वापस" : "← Back"}
+            </Link>
+            {JUMPS.map((j) => (
+              <Link
+                key={j.to}
+                to={j.to}
+                className={
+                  pathname === j.to
+                    ? "shrink-0 rounded-full bg-ink px-3 py-2 text-sm text-bg"
+                    : "shrink-0 rounded-full border border-line px-3 py-2 text-sm"
+                }
+              >
+                {lang === "hi" ? j.hi : j.en}
+              </Link>
+            ))}
+          </div>
+        ) : null}
         <main className="mx-auto w-full min-w-0 max-w-3xl px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:max-w-5xl lg:px-8 lg:pb-12 lg:pt-8">
           {children}
         </main>

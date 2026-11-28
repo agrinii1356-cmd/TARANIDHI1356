@@ -1,6 +1,6 @@
 {
   "app": "TaraNidhi",
   "channel": "cloudflare",
-  "commit": "73db78c",
-  "note": "Earth-centered planets, report tab, keys only on /activator"
+  "commit": "back-bar",
+  "note": "Back and switcher on panchang, bird, chart and month"
 }
