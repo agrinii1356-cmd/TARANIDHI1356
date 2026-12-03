@@ -1,0 +1,6 @@
+{
+  "app": "TaraNidhi",
+  "channel": "cloudflare",
+  "commit": "ca83c84",
+  "note": "Cloudflare Pages build writes dist"
+}

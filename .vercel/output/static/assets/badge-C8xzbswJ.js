@@ -1,0 +1,1 @@
+import{B as e,H as t}from"./store-CyvhFcYn.js";var n=t();function r({className:t,tone:r=`neutral`,...i}){return(0,n.jsx)(`span`,{className:e(`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium`,{neutral:`bg-surface-2 text-muted`,good:`bg-good-soft text-good`,warn:`bg-warn-soft text-warn`,bad:`bg-bad-soft text-bad`}[r],t),...i})}export{r as t};

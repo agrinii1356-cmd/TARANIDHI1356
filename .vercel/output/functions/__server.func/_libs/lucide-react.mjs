@@ -218,6 +218,34 @@ var Compass = createLucideIcon("compass", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var FileText = createLucideIcon("file-text", [
+	["path", {
+		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+		key: "1rqfz7"
+	}],
+	["path", {
+		d: "M14 2v4a2 2 0 0 0 2 2h4",
+		key: "tnqrlb"
+	}],
+	["path", {
+		d: "M10 9H8",
+		key: "b1mrlr"
+	}],
+	["path", {
+		d: "M16 13H8",
+		key: "t4e002"
+	}],
+	["path", {
+		d: "M16 17H8",
+		key: "z1uh3a"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var House = createLucideIcon("house", [["path", {
 	d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8",
 	key: "5wwlr5"
@@ -434,4 +462,4 @@ var Wallet = createLucideIcon("wallet", [["path", {
 	key: "xoc0q4"
 }]]);
 //#endregion
-export { Bird as _, Sparkles as a, Plane as c, House as d, Compass as f, Briefcase as g, CalendarDays as h, TriangleAlert as i, MapPin as l, ChevronLeft as m, Video as n, Search as o, ChevronRight as p, UserRound as r, Scale as s, Wallet as t, Landmark as u };
+export { Briefcase as _, Sparkles as a, Plane as c, House as d, FileText as f, CalendarDays as g, ChevronLeft as h, TriangleAlert as i, MapPin as l, ChevronRight as m, Video as n, Search as o, Compass as p, UserRound as r, Scale as s, Wallet as t, Landmark as u, Bird as v };

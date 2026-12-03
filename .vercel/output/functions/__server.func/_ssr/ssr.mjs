@@ -103,7 +103,7 @@ var HEADERS = { TSS_SHELL: "X-TSS_SHELL" };
 * the dev styles URL for route-scoped CSS collection.
 */
 async function getStartManifest(matchedRoutes) {
-	const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-o_Ce6T0Z.mjs");
+	const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-BmHYnEpl.mjs");
 	const startManifest = tsrStartManifest();
 	let routes = startManifest.routes;
 	routes[rootRouteId];
@@ -122,10 +122,16 @@ async function getStartManifest(matchedRoutes) {
 		routes: manifestRoutes
 	};
 }
-var manifest = { "8bb1b3189751736984c3a198c00a3ece5eef366e8b1cc36e37e0dd8ee18bddd6": {
-	functionName: "searchPlacesRemote_createServerFn_handler",
-	importer: () => import("./geocode-BO_iu7Z4.mjs")
-} };
+var manifest = {
+	"8bb1b3189751736984c3a198c00a3ece5eef366e8b1cc36e37e0dd8ee18bddd6": {
+		functionName: "searchPlacesRemote_createServerFn_handler",
+		importer: () => import("./geocode-SRdtpEEr.mjs")
+	},
+	"c725f0f6f273721db615fad8f6252f47015186eff35dce50bd010d4845884c53": {
+		functionName: "reversePlace_createServerFn_handler",
+		importer: () => import("./geocode-SRdtpEEr.mjs")
+	}
+};
 async function getServerFnById(id, access) {
 	const serverFnInfo = manifest[id];
 	if (!serverFnInfo) throw new Error("Server function info not found for " + id);
@@ -1528,7 +1534,7 @@ var getBaseManifest = getProdBaseManifest;
 var createEarlyHintsForRequest = createEarlyHintsCollector;
 async function loadEntries() {
 	const [routerEntry, startEntry, pluginAdapters] = await Promise.all([
-		import("./router-dY8SY1_h.mjs").then((n) => n.t),
+		import("./router-OSCxFGpo.mjs").then((n) => n.t),
 		import("./start-5Z2QO8AU.mjs"),
 		import("./empty-plugin-adapters-D9UWiqvJ.mjs")
 	]);

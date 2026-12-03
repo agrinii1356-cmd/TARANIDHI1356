@@ -1,0 +1,1 @@
+import{B as e,H as t}from"./store-CyvhFcYn.js";var n=t();function r({className:t,...r}){return(0,n.jsx)(`div`,{className:e(`min-w-0 rounded-[28px] border border-line bg-surface p-4 sm:p-5`,t),...r})}export{r as t};

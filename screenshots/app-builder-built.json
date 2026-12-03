@@ -7,8 +7,8 @@
       "status": 200,
       "title": "TaraNidhi",
       "hasCanvas": false,
-      "bodyTextLen": 427,
-      "bodyTextHash": "24b192c4549b75e45f650a30d46a9a0bfbd840f0d98b19c9812fb239e929327d",
+      "bodyTextLen": 477,
+      "bodyTextHash": "06094c1cd3471bb5139eb5e536922e1c92fd38c36a635a375384d40a010a47b5",
       "bodyTextPrefix": "PERSONAL PANCHANG TaraNidhi Universal almanacs ignore who you ar",
       "horizontalOverflow": false,
       "consoleErrors": [],
@@ -21,8 +21,8 @@
       "status": 200,
       "title": "TaraNidhi",
       "hasCanvas": false,
-      "bodyTextLen": 427,
-      "bodyTextHash": "24b192c4549b75e45f650a30d46a9a0bfbd840f0d98b19c9812fb239e929327d",
+      "bodyTextLen": 477,
+      "bodyTextHash": "06094c1cd3471bb5139eb5e536922e1c92fd38c36a635a375384d40a010a47b5",
       "bodyTextPrefix": "PERSONAL PANCHANG TaraNidhi Universal almanacs ignore who you ar",
       "horizontalOverflow": false,
       "consoleErrors": [],
@@ -33,6 +33,9 @@
   "brandWarnings": [],
   "authWarnings": [],
   "verdictFile": "/workspace/screenshots/app-builder-built.json",
-  "divergesFromBaseline": false,
-  "baselineReasons": []
+  "divergesFromBaseline": true,
+  "baselineReasons": [
+    "desktop: body text changed (19 -> 477 chars, hash mismatch)",
+    "mobile: body text changed (19 -> 477 chars, hash mismatch)"
+  ]
 }
