@@ -1,17 +1,23 @@
 /**
- * Tamil Panchapakshi (பஞ்சபட்சி சாஸ்திரம்).
- * Birth bird from janma nakshatra and birth paksha.
- * Day and night each split into 5 yamas from local sunrise and sunset.
- * Each yama splits into 5 apaharams. Ruling and Eating also list 15-minute windows.
- * Sunday/Tuesday activity order follows the Tamil Wikipedia matrix.
- * Other weekdays rotate that order. Sources differ on the rotation.
+ * Tamil Panchapakshi.
+ * The birth star and the birth paksha pick the bird only.
+ * The clock uses the paksha at sunrise of the day being read, then the weekday.
+ * Day and night are five equal yamas. Inside a yama the bird's minutes are unequal
+ * (120 steps from sunrise to sunset, 120 from sunset to the next sunrise).
+ * A one-step flicker at a yama boundary is not the yama's name.
+ * Tables: jyotisha pancha-paxin. Shukla Crow rows match the Astro-Vision printed chart.
  */
+
+import { moonLongitude, sunLongitude, toJulianDay } from "./astronomy";
+import { KRISHNA_WEEK, PAKSHI_TABLE, SHUKLA_WEEK } from "./pakshi-table";
 
 export const BIRDS = ["Vulture", "Owl", "Crow", "Cock", "Peacock"] as const;
 export type Bird = (typeof BIRDS)[number];
 
 export const ACTS = ["Eating", "Walking", "Ruling", "Sleeping", "Dying"] as const;
 export type Act = (typeof ACTS)[number];
+
+const DIGIT_ACT: Act[] = ["Eating", "Ruling", "Walking", "Sleeping", "Dying"];
 
 export const BIRD_TA: Record<Bird, string> = {
   Vulture: "வல்லூறு",
@@ -46,40 +52,44 @@ export function tamilBirthBird(nakshatraIndex: number, birthShukla: boolean): Bi
   return "Vulture";
 }
 
-/** Sunday/Tuesday day order from Tamil Wikipedia. Night is a separate cycle. */
-const SUN_TUE_DAY: Record<Bird, Act[]> = {
-  Vulture: ["Eating", "Walking", "Ruling", "Sleeping", "Dying"],
-  Owl: ["Walking", "Ruling", "Sleeping", "Dying", "Eating"],
-  Crow: ["Ruling", "Sleeping", "Dying", "Eating", "Walking"],
-  Cock: ["Sleeping", "Dying", "Eating", "Walking", "Ruling"],
-  Peacock: ["Dying", "Eating", "Walking", "Ruling", "Sleeping"],
-};
-
-const SUN_TUE_NIGHT: Record<Bird, Act[]> = {
-  Vulture: ["Dying", "Walking", "Sleeping", "Eating", "Ruling"],
-  Owl: ["Ruling", "Dying", "Walking", "Sleeping", "Eating"],
-  Crow: ["Eating", "Ruling", "Dying", "Walking", "Sleeping"],
-  Cock: ["Sleeping", "Eating", "Ruling", "Dying", "Walking"],
-  Peacock: ["Walking", "Sleeping", "Eating", "Ruling", "Dying"],
-};
-
-function rotate(order: Act[], by: number): Act[] {
-  const n = ((by % 5) + 5) % 5;
-  return order.slice(n).concat(order.slice(0, n));
+export function sunriseIsShukla(sunrise: Date): boolean {
+  const jd = toJulianDay(sunrise);
+  let elong = (moonLongitude(jd) - sunLongitude(jd)) % 360;
+  if (elong < 0) elong += 360;
+  return Math.floor(elong / 12) + 1 <= 15;
 }
 
-/** Weekday groups used in Tamil tables. 0 Sunday. */
-function weekdayShift(day: number): number {
-  if (day === 0 || day === 2) return 0;
-  if (day === 1 || day === 3) return 1;
-  if (day === 4) return 2;
-  if (day === 5) return 3;
-  return 4;
+function birdRow(dayShukla: boolean, weekday: number, bird: Bird): string {
+  const key = (dayShukla ? SHUKLA_WEEK : KRISHNA_WEEK)[((weekday % 7) + 7) % 7];
+  const packed = PAKSHI_TABLE[dayShukla ? "shukla" : "krishna"][key];
+  const index = BIRDS.indexOf(bird);
+  return packed.slice(index * 240, index * 240 + 240);
 }
 
-export function yamaOrder(bird: Bird, weekday: number, night: boolean): Act[] {
-  const base = night ? SUN_TUE_NIGHT[bird] : SUN_TUE_DAY[bird];
-  return rotate(base, weekdayShift(weekday));
+function actAt(row: string, step: number): Act {
+  const n = Number(row[Math.min(239, Math.max(0, step))]);
+  return DIGIT_ACT[n - 1] ?? "Walking";
+}
+
+type Run = { act: Act; parts: number };
+
+function runsIn(row: string, from: number, count: number): Run[] {
+  const out: Run[] = [];
+  let i = 0;
+  while (i < count) {
+    const act = actAt(row, from + i);
+    let n = 1;
+    while (i + n < count && actAt(row, from + i + n) === act) n += 1;
+    out.push({ act, parts: n });
+    i += n;
+  }
+  return out;
+}
+
+/** The printed yama name. A single step at the join belongs to the previous yama. */
+function yamaAct(runs: Run[]): Act {
+  if (runs.length > 1 && runs[0].parts === 1) return runs[1].act;
+  return runs[0].act;
 }
 
 export type Apaharam = {
@@ -98,40 +108,22 @@ export type YamaSlot = {
   from: string;
   until: string;
   apaharams: Apaharam[];
-  windows15: { from: string; until: string }[];
 };
 
 export type PakshiDay = {
   bird: Bird;
   birdTa: string;
+  dayShukla: boolean;
   slots: YamaSlot[];
-  goodWindows: { from: string; until: string; act: Act; kind: "yama" | "15min" }[];
 };
 
 function iso(d: Date) {
   return d.toISOString();
 }
 
-function slice(from: Date, until: Date, parts: number): { from: Date; until: Date }[] {
+function at(from: Date, until: Date, part: number, of: number) {
   const span = until.getTime() - from.getTime();
-  const step = span / parts;
-  return Array.from({ length: parts }, (_, i) => ({
-    from: new Date(from.getTime() + i * step),
-    until: new Date(from.getTime() + (i + 1) * step),
-  }));
-}
-
-function windowsOf15(from: Date, until: Date): { from: string; until: string }[] {
-  const out: { from: string; until: string }[] = [];
-  let t = from.getTime();
-  const end = until.getTime();
-  while (t + 15 * 60000 <= end + 1000) {
-    const next = Math.min(t + 15 * 60000, end);
-    if (next - t >= 10 * 60000) out.push({ from: iso(new Date(t)), until: iso(new Date(next)) });
-    t = next;
-    if (t >= end) break;
-  }
-  return out;
+  return new Date(from.getTime() + (span * part) / of);
 }
 
 export function tamilPakshiDay(
@@ -140,56 +132,49 @@ export function tamilPakshiDay(
   nextSunrise: Date,
   janmaNakshatra: number,
   birthShukla: boolean,
-  weekday: number,
 ): PakshiDay {
   const bird = tamilBirthBird(janmaNakshatra, birthShukla);
-  const dayOrder = yamaOrder(bird, weekday, false);
-  const nightOrder = yamaOrder(bird, weekday, true);
-  const dayParts = slice(sunrise, sunset, 5);
-  const nightParts = slice(sunset, nextSunrise, 5);
+  const dayShukla = sunriseIsShukla(sunrise);
+  const row = birdRow(dayShukla, sunrise.getDay(), bird);
   const slots: YamaSlot[] = [];
 
-  const push = (half: "Day" | "Night", i: number, act: Act, from: Date, until: Date) => {
-    const subs = slice(from, until, 5).map((s, k) => {
-      const subAct = ACTS[(ACTS.indexOf(act) + k) % 5];
-      const minutes = Math.round((s.until.getTime() - s.from.getTime()) / 60000);
-      return {
-        index: k + 1,
-        act: subAct,
-        from: iso(s.from),
-        until: iso(s.until),
-        minutes,
-        auspicious: subAct === "Ruling" || subAct === "Eating",
-      };
-    });
-    const good = act === "Ruling" || act === "Eating";
-    slots.push({
-      yama: i + 1,
-      half,
-      act,
-      from: iso(from),
-      until: iso(until),
-      apaharams: subs,
-      windows15: good ? windowsOf15(from, until) : [],
-    });
+  const pushHalf = (half: "Day" | "Night", start: Date, end: Date, step0: number) => {
+    for (let y = 0; y < 5; y += 1) {
+      const runs = runsIn(row, step0 + y * 24, 24);
+      const from = at(start, end, y, 5);
+      const until = at(start, end, y + 1, 5);
+      let used = 0;
+      const apaharams = runs.map((run, k) => {
+        const a = at(from, until, used, 24);
+        used += run.parts;
+        const b = at(from, until, used, 24);
+        const minutes = Math.max(1, Math.round((b.getTime() - a.getTime()) / 60000));
+        return {
+          index: k + 1,
+          act: run.act,
+          from: iso(a),
+          until: iso(b),
+          minutes,
+          auspicious: run.act === "Ruling" || run.act === "Eating",
+        };
+      });
+      slots.push({
+        yama: y + 1,
+        half,
+        act: yamaAct(runs),
+        from: iso(from),
+        until: iso(until),
+        apaharams,
+      });
+    }
   };
 
-  dayParts.forEach((p, i) => push("Day", i, dayOrder[i], p.from, p.until));
-  nightParts.forEach((p, i) => push("Night", i, nightOrder[i], p.from, p.until));
-
-  const goodWindows = slots.flatMap((s) => {
-    const out: PakshiDay["goodWindows"] = [];
-    if (s.act === "Ruling" || s.act === "Eating") {
-      out.push({ from: s.from, until: s.until, act: s.act, kind: "yama" });
-      s.windows15.forEach((w) => out.push({ ...w, act: s.act, kind: "15min" }));
-    }
-    return out;
-  });
-
-  return { bird, birdTa: BIRD_TA[bird], slots, goodWindows };
+  pushHalf("Day", sunrise, sunset, 0);
+  pushHalf("Night", sunset, nextSunrise, 120);
+  return { bird, birdTa: BIRD_TA[bird], dayShukla, slots };
 }
 
-/** The yama and the short slice that contain `when`, plus the first 3 minutes of that slice. */
+/** The yama that contains `when`, and the unequal minute inside it. */
 export function findPakshiSlice(day: PakshiDay, when: Date) {
   const t = when.getTime();
   for (const yama of day.slots) {
@@ -198,16 +183,12 @@ export function findPakshiSlice(day: PakshiDay, when: Date) {
     if (t < y0 || t >= y1) continue;
     const sub = yama.apaharams.find((a) => t >= new Date(a.from).getTime() && t < new Date(a.until).getTime());
     if (!sub) return null;
-    const seedFrom = new Date(sub.from);
-    const seedUntil = new Date(Math.min(new Date(sub.until).getTime(), seedFrom.getTime() + 3 * 60000));
-    const win15 =
-      yama.windows15.find((w) => t >= new Date(w.from).getTime() && t < new Date(w.until).getTime()) ?? null;
-    return { yama, sub, seedFrom: seedFrom.toISOString(), seedUntil: seedUntil.toISOString(), win15 };
+    return { yama, sub };
   }
   return null;
 }
 
-/** Tamil clock for a wall-clock instant. Before sunrise, the previous night is used. */
+/** Clock for a wall-clock instant. Before sunrise, the previous night is used. */
 export function pakshiAt(sunrise: Date, sunset: Date, janmaNakshatra: number, birthShukla: boolean, when: Date) {
   let rise = sunrise;
   let set = sunset;
@@ -217,6 +198,6 @@ export function pakshiAt(sunrise: Date, sunset: Date, janmaNakshatra: number, bi
     set = new Date(sunset.getTime() - 86400000);
     next = sunrise;
   }
-  const day = tamilPakshiDay(rise, set, next, janmaNakshatra, birthShukla, rise.getDay());
+  const day = tamilPakshiDay(rise, set, next, janmaNakshatra, birthShukla);
   return { day, slice: findPakshiSlice(day, when) };
 }

@@ -45,10 +45,8 @@ export type PakshiReading = {
 };
 
 /**
- * Day and night are each five equal parts.
- * Shukla: Sunday/Tuesday open on the Vulture ruling, then the birds step forward.
- * Krishna: the same weekday opens on the far bird and steps backward.
- * The native's bird does one act in each part: Ruling, Eating, Walking, Sleeping, Dying.
+ * The score follows the yama's main work, not a short minute inside it.
+ * Birth paksha picks the bird. The paksha at sunrise picks the table.
  */
 export function panchpakshiAt(
   local: Date,

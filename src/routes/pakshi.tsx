@@ -5,7 +5,7 @@ import { formatTime } from "@/lib/format";
 import { getPanchang } from "@/lib/panchang/engine";
 import { chartFromProfile, useProfile } from "@/lib/panchang/store";
 import { useEventPlace } from "@/lib/panchang/here";
-import { ACT_TA, tamilPakshiDay, type Act, type Apaharam, type PakshiDay, type YamaSlot } from "@/lib/panchang/pakshi";
+import { ACT_TA, pakshiAt, type Act, type PakshiDay, type YamaSlot } from "@/lib/panchang/pakshi";
 import { useT } from "@/lib/prefs";
 
 export const Route = createFileRoute("/pakshi")({
@@ -94,7 +94,7 @@ function inRange(from: string, until: string, t: number) {
   return t >= new Date(from).getTime() && t < new Date(until).getTime();
 }
 
-function findNow(day: PakshiDay, t: number): { yama: YamaSlot; sub: Apaharam } | null {
+function findNow(day: PakshiDay, t: number) {
   for (const yama of day.slots) {
     if (!inRange(yama.from, yama.until, t)) continue;
     const sub = yama.apaharams.find((a) => inRange(a.from, a.until, t));
@@ -103,9 +103,8 @@ function findNow(day: PakshiDay, t: number): { yama: YamaSlot; sub: Apaharam } |
   return null;
 }
 
-function nextOf(day: PakshiDay, acts: Act[], t: number): Apaharam | null {
-  const all = day.slots.flatMap((s) => s.apaharams);
-  return all.find((a) => acts.includes(a.act) && new Date(a.until).getTime() > t) ?? null;
+function nextOf(day: PakshiDay, acts: Act[], t: number): YamaSlot | null {
+  return day.slots.find((s) => acts.includes(s.act) && new Date(s.until).getTime() > t) ?? null;
 }
 
 function PakshiPage() {
@@ -123,13 +122,19 @@ function PakshiPage() {
   const day = useMemo(() => {
     if (!chart || !profile || !p) return null;
     const birthShukla = chart.birthShukla;
-    const sunrise = new Date(p.sunrise);
-    const sunset = new Date(p.sunset);
-    const next = new Date(sunrise.getTime() + 24 * 3600000);
+    const now = new Date();
+    let sunrise = new Date(p.sunrise);
+    let sunset = new Date(p.sunset);
+    if (now.getTime() < sunrise.getTime()) {
+      sunrise = new Date(sunrise.getTime() - 86400000);
+      sunset = new Date(sunset.getTime() - 86400000);
+    }
+    const pack = pakshiAt(sunrise, sunset, chart.janmaNakshatra.index, birthShukla, new Date(sunrise.getTime() + 60000)).day;
     return {
-      pack: tamilPakshiDay(sunrise, sunset, next, chart.janmaNakshatra.index, birthShukla, sunrise.getDay()),
+      pack,
       star: chart.janmaNakshatra.name,
-      paksha: birthShukla ? (hi ? "शुक्ल" : "Shukla") : hi ? "कृष्ण" : "Krishna",
+      birthPaksha: birthShukla ? (hi ? "शुक्ल" : "Shukla") : hi ? "कृष्ण" : "Krishna",
+      todayPaksha: pack.dayShukla ? (hi ? "शुक्ल" : "Shukla") : hi ? "कृष्ण" : "Krishna",
     };
   }, [chart, p, hi]);
 
@@ -140,14 +145,12 @@ function PakshiPage() {
   const now = Date.now();
   const live = findNow(day.pack, now);
   const want = USES.find((u) => u.id === use)!;
-  const upcoming = day.pack.slots
-    .flatMap((s) => s.apaharams.map((a) => ({ yama: s, a })))
-    .filter((x) => want.acts.includes(x.a.act) && new Date(x.a.until).getTime() > now)
-    .slice(0, 8);
+  const upcoming = day.pack.slots.filter((s) => want.acts.includes(s.act) && new Date(s.until).getTime() > now).slice(0, 8);
   const nextRuling = nextOf(day.pack, ["Ruling"], now);
 
   const actName = (a: Act) => (hi ? ACT_HI[a] : a);
   const birdHi = BIRD_HI[day.pack.bird] ?? day.pack.bird;
+  const nowAct = live?.yama.act;
 
   return (
     <div className="space-y-5">
@@ -155,42 +158,42 @@ function PakshiPage() {
         <h1 className="font-display text-3xl">{hi ? "पंच पक्षी" : "Panch Pakshi"}</h1>
         <p className="mt-2 text-base leading-relaxed">
           {hi
-            ? `आपका पक्षी ${birdHi} है। यह जन्म नक्षत्र ${day.star} और ${day.paksha} पक्ष से तय हुआ है। पक्षी अच्छा या बुरा नहीं होता। वह केवल बताता है कि आज राज, भोजन, चलना, सोना और मृत्यु किस क्रम में आएँगे।`
-            : `Your bird is ${day.pack.bird}. It comes from birth star ${day.star} and the ${day.paksha} fortnight. The bird is not lucky or unlucky. It only sets the order of ruling, eating, walking, sleeping and dying today.`}
+            ? `आपका पक्षी ${birdHi} है। यह जन्म नक्षत्र ${day.star} और जन्म के ${day.birthPaksha} पक्ष से तय हुआ है। आज का क्रम जन्म पक्ष से नहीं बनता। सूर्योदय पर पक्ष ${day.todayPaksha} है, इसलिए आज की तालिका ${day.todayPaksha} है।`
+            : `Your bird is ${day.pack.bird}. It comes from birth star ${day.star} and the ${day.birthPaksha} fortnight at birth. Today's order does not use the birth fortnight. At sunrise the Moon's fortnight is ${day.todayPaksha}, so the table is ${day.todayPaksha}.`}
         </p>
       </header>
 
-      {live && (
+      {live && nowAct && (
         <Card className="space-y-3 p-4">
           <p className="text-xs uppercase tracking-wide text-muted">{hi ? "अभी" : "Right now"}</p>
-          <p className={`text-2xl font-medium ${tone(live.sub.act)}`}>
-            {actName(live.sub.act)}
+          <p className={`text-2xl font-medium ${tone(nowAct)}`}>
+            {actName(nowAct)}
             <span className="ml-2 text-base font-normal text-muted">
-              {formatTime(live.sub.from)} – {formatTime(live.sub.until)}
+              {formatTime(live.yama.from)} – {formatTime(live.yama.until)}
             </span>
           </p>
-          <p className="text-base leading-relaxed">{hi ? MEANING[live.sub.act].one : MEANING[live.sub.act].oneEn}</p>
-          <p className="text-base leading-relaxed">
-            {hi
-              ? `शुरुआत के 3 मिनट ${formatTime(live.sub.from)} से। ${live.sub.act === "Ruling" ? "इन्हीं में बात या हस्ताक्षर का बीज बोएँ।" : live.sub.act === "Eating" ? "इन्हीं में पैसे या हाँ का बीज बोएँ।" : "इन्हीं 3 मिनट में नया बड़ा काम न खोलें।"} 15 मिनट की खिड़की केवल तभी बनती है जब पूरा जाम राज या भोजन का हो। मुहूर्त कार्ड पर होरा की 15 मिनट अलग है, वह पक्षी नहीं।`
-              : `The first 3 minutes run from ${formatTime(live.sub.from)}. ${live.sub.act === "Ruling" ? "Sow a talk or a signature in them." : live.sub.act === "Eating" ? "Sow money or a yes in them." : "Do not open a big new work in those 3 minutes."} A 15-minute window exists only when the whole block is ruling or eating. The hora's 15 minutes on a muhurat card are not the bird.`}
-          </p>
+          <p className="text-base leading-relaxed">{hi ? MEANING[nowAct].one : MEANING[nowAct].oneEn}</p>
           <p className="text-base">
             <span className="font-medium">{hi ? "करें। " : "Do. "}</span>
-            {MEANING[live.sub.act].do}
+            {MEANING[nowAct].do}
           </p>
           <p className="text-base text-muted">
             <span className="font-medium text-ink">{hi ? "न करें। " : "Do not. "}</span>
-            {MEANING[live.sub.act].dont}
+            {MEANING[nowAct].dont}
           </p>
-          {live.yama.act !== live.sub.act && (
-            <p className="text-base leading-relaxed">
+          <p className="text-base leading-relaxed">
+            {hi
+              ? `यह पूरा जाम है, पाँच बराबर टुकड़े नहीं। होरा की 15 मिनट मुहूर्त कार्ड पर ग्रह की हैं, पक्षी की नहीं।`
+              : `This is the whole yama, not five equal slices. The 15 minutes on a muhurat card belong to the hora, not the bird.`}
+          </p>
+          {live.sub.act !== nowAct && (
+            <p className="text-base text-muted">
               {hi
-                ? `बड़ा जाम ${formatTime(live.yama.from)} से ${formatTime(live.yama.until)} तक ${actName(live.yama.act)} है। उसके अंदर यह छोटा टुकड़ा अलग है। छोटा टुकड़ा छोटे काम के लिए मानें। बड़ा जाम पूरे ढाई घंटे का मिजाज है।`
-                : `The long block from ${formatTime(live.yama.from)} to ${formatTime(live.yama.until)} is ${live.yama.act}. This short slice inside it is different. Use the slice for a short task. The long block is the mood of the whole stretch.`}
+                ? `जाम के अंदर अभी का छोटा मिनट ${actName(live.sub.act)} है, ${formatTime(live.sub.from)}–${formatTime(live.sub.until)} (${live.sub.minutes} मि)। फैसला जाम के नाम से करें।`
+                : `Inside the yama, this minute is ${live.sub.act}, ${formatTime(live.sub.from)}–${formatTime(live.sub.until)} (${live.sub.minutes} min). Decide by the yama's name.`}
             </p>
           )}
-          {nextRuling && live.sub.act !== "Ruling" && (
+          {nextRuling && nowAct !== "Ruling" && (
             <p className="text-base">
               {hi ? "अगला राज" : "Next ruling"}: {formatTime(nextRuling.from)} – {formatTime(nextRuling.until)}
             </p>
@@ -202,8 +205,8 @@ function PakshiPage() {
         <h2 className="text-lg font-medium">{hi ? "पाँच अवस्थाएँ" : "The five states"}</h2>
         <p className="text-base text-muted">
           {hi
-            ? "दिन सूर्योदय से सूर्यास्त तक पाँच बड़े जाम। रात सूर्यास्त से अगले सूर्योदय तक पाँच। हर जाम फिर पाँच छोटे टुकड़ों (अपहार) में बँटता है, करीब आधा घंटा प्रत्येक।"
-            : "Day is five long blocks from sunrise to sunset. Night is five more till the next sunrise. Each block splits into five short slices, about half an hour each."}
+            ? "दिन सूर्योदय से सूर्यास्त तक पाँच जाम। रात में पाँच और। जाम का नाम ही आज का नियम है। अंदर के मिनट बराबर नहीं होते, और वे जाम का नाम नहीं बदलते।"
+            : "Day is five yamas from sunrise to sunset. Night is five more. The yama's name is the rule. The minutes inside are unequal, and they do not rename the yama."}
         </p>
         <div className="grid gap-2">
           {(Object.keys(MEANING) as Act[]).map((act) => (
@@ -240,13 +243,13 @@ function PakshiPage() {
           {use === "rest" && (hi ? "ये खिड़कियाँ सोना और मृत्यु की हैं। नया काम न शुरू करें।" : "These are sleeping and dying windows. Do not start anything new.")}
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
-          {upcoming.map(({ a }, i) => (
+          {upcoming.map((s, i) => (
             <Card key={i} className="p-3 text-base">
-              <span className={tone(a.act)}>{actName(a.act)}</span>
+              <span className={tone(s.act)}>{actName(s.act)}</span>
               <span className="ml-2">
-                {formatTime(a.from)} – {formatTime(a.until)}
+                {formatTime(s.from)} – {formatTime(s.until)}
               </span>
-              <p className="text-sm text-muted">{MEANING[a.act].do}</p>
+              <p className="text-sm text-muted">{MEANING[s.act].do}</p>
             </Card>
           ))}
           {upcoming.length === 0 && <p className="text-base text-muted">{hi ? "आज आगे ऐसी खिड़की नहीं बची।" : "No such window left today."}</p>}
@@ -257,8 +260,8 @@ function PakshiPage() {
         <h2 className="text-lg font-medium">{hi ? "पूरा दिन, जाम दर जाम" : "The whole day, block by block"}</h2>
         <p className="text-base text-muted">
           {hi
-            ? "किसी जाम को खोलें। बड़ा नाम पूरे जाम का मिजाज है। नीचे के पाँच टुकड़े छोटे काम के लिए हैं। जैसे रात का जाम सोना हो, तो भी अंदर भोजन या राज का आधा घंटा छोटे काम के लिए बच सकता है।"
-            : "Open a block. The big name is the mood of the whole block. The five slices under it are for short tasks. A night block can be Sleeping and still hold a short Eating or Ruling slice."}
+            ? "जाम खोलें तो अंदर के मिनट दिखेंगे। वे बराबर नहीं हैं। बड़ा नाम ही उस ढाई घंटे का काम है।"
+            : "Open a yama to see the minutes inside. They are not equal. The large name is the work of that stretch."}
         </p>
         {day.pack.slots.map((s, i) => (
           <Card key={i} className="p-3">
