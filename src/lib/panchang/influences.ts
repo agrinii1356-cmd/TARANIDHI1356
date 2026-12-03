@@ -1,38 +1,14 @@
 import { planetSidereal, sidereal, sunLongitude, toJulianDay, localToUtc, trueNodeSidereal } from "./astronomy";
-import { pakshiAt } from "./pakshi";
+import { FRIENDS, pakshiAt, tamilBirthBird, type Bird } from "./pakshi";
 
 export const BIRDS = ["Vulture", "Owl", "Crow", "Cock", "Peacock"] as const;
-export type Bird = (typeof BIRDS)[number];
+export type { Bird };
 export const BIRD_ACTS = ["Ruling", "Eating", "Walking", "Sleeping", "Dying"] as const;
 export type BirdAct = (typeof BIRD_ACTS)[number];
 
-const FRIENDS: Record<Bird, Bird[]> = {
-  Vulture: ["Peacock", "Owl"],
-  Owl: ["Vulture", "Crow"],
-  Crow: ["Cock", "Owl"],
-  Cock: ["Owl", "Peacock"],
-  Peacock: ["Vulture", "Cock"],
-};
-
 /** Nakshatra index 0–26. Shukla and Krishna swap the ends; the middle crow group stays. */
 export function birthBird(nakshatraIndex: number, shukla: boolean): Bird {
-  const i = ((nakshatraIndex % 27) + 27) % 27;
-  const shuklaBands: [number, Bird][] = [
-    [5, "Vulture"],
-    [11, "Owl"],
-    [16, "Crow"],
-    [21, "Cock"],
-    [27, "Peacock"],
-  ];
-  const krishnaBands: [number, Bird][] = [
-    [5, "Peacock"],
-    [11, "Cock"],
-    [16, "Crow"],
-    [21, "Owl"],
-    [27, "Vulture"],
-  ];
-  const bands = shukla ? shuklaBands : krishnaBands;
-  return bands.find(([end]) => i < end)?.[1] ?? "Crow";
+  return tamilBirthBird(nakshatraIndex, shukla);
 }
 
 export type PakshiReading = {
@@ -45,8 +21,8 @@ export type PakshiReading = {
 };
 
 /**
- * The score follows the yama's main work, not a short minute inside it.
- * Birth paksha picks the bird. The paksha at sunrise picks the table.
+ * The score follows the jamam's main work, not the apahara inside it.
+ * Birth paksha picks the bird. The paksha at sunrise picks the Tamil table.
  */
 export function panchpakshiAt(
   local: Date,

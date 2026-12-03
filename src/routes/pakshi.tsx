@@ -5,7 +5,7 @@ import { formatTime } from "@/lib/format";
 import { getPanchang } from "@/lib/panchang/engine";
 import { chartFromProfile, useProfile } from "@/lib/panchang/store";
 import { useEventPlace } from "@/lib/panchang/here";
-import { ACT_TA, pakshiAt, type Act, type PakshiDay, type YamaSlot } from "@/lib/panchang/pakshi";
+import { ACT_TA, cityBoard, pakshiAt, type Act, type PakshiDay, type Relation, type YamaSlot } from "@/lib/panchang/pakshi";
 import { useT } from "@/lib/prefs";
 
 export const Route = createFileRoute("/pakshi")({
@@ -84,6 +84,16 @@ const USES: { id: Use; hi: string; en: string; acts: Act[] }[] = [
   { id: "rest", hi: "रुकें · सोएँ", en: "Stop · rest", acts: ["Sleeping", "Dying"] },
 ];
 
+function relName(r: Relation, hi: boolean) {
+  if (r === "Same") return hi ? "वही पक्षी" : "same bird";
+  if (r === "Friend") return hi ? "मित्र" : "friend";
+  return hi ? "शत्रु" : "enemy";
+}
+
+function birdName(bird: string, hi: boolean) {
+  return hi ? (BIRD_HI[bird] ?? bird) : bird;
+}
+
 function tone(act: Act) {
   if (act === "Ruling" || act === "Eating") return "text-emerald-800";
   if (act === "Walking") return "text-amber-800";
@@ -152,16 +162,58 @@ function PakshiPage() {
   const birdHi = BIRD_HI[day.pack.bird] ?? day.pack.bird;
   const nowAct = live?.yama.act;
 
+  const board = cityBoard(day.pack.dayShukla, day.pack.weekday);
+  const nowHalf = live?.yama.half === "Night" ? board.night : board.day;
+
   return (
     <div className="space-y-5">
       <header>
         <h1 className="font-display text-3xl">{hi ? "पंच पक्षी" : "Panch Pakshi"}</h1>
         <p className="mt-2 text-base leading-relaxed">
           {hi
-            ? `आपका पक्षी ${birdHi} है। यह जन्म नक्षत्र ${day.star} और जन्म के ${day.birthPaksha} पक्ष से तय हुआ है। आज का क्रम जन्म पक्ष से नहीं बनता। सूर्योदय पर पक्ष ${day.todayPaksha} है, इसलिए आज की तालिका ${day.todayPaksha} है।`
-            : `Your bird is ${day.pack.bird}. It comes from birth star ${day.star} and the ${day.birthPaksha} fortnight at birth. Today's order does not use the birth fortnight. At sunrise the Moon's fortnight is ${day.todayPaksha}, so the table is ${day.todayPaksha}.`}
+            ? `आपका पक्षी ${birdHi} है। यह जन्म नक्षत्र ${day.star} और जन्म के ${day.birthPaksha} पक्ष से तय हुआ है। यह जीवन भर नहीं बदलता। आज का क्रम जन्म पक्ष से नहीं बनता। सूर्योदय पर पक्ष ${day.todayPaksha} है, इसलिए जाम, पादु पक्षी और भरण पक्षी सब ${day.todayPaksha} के हैं। ये दो पक्षी पूरे शहर के हैं।`
+            : `Your bird is ${day.pack.bird}. It comes from birth star ${day.star} and the ${day.birthPaksha} fortnight at birth, and it does not change. Today's order does not use the birth fortnight. At sunrise the Moon's fortnight is ${day.todayPaksha}, so the jamams, the padu bird and the bharana bird are ${day.todayPaksha}. Those two birds are the city's, not yours alone.`}
         </p>
       </header>
+
+      <Card className="space-y-2 p-4">
+        <h2 className="text-lg font-medium">{hi ? "आज पूरा शहर" : "Today, for the whole city"}</h2>
+        <p className="text-base leading-relaxed">
+          {hi
+            ? "पादु पक्षी उस पूरे दिन या पूरी रात सबसे कमजोर रहता है। भरण पक्षी सबसे मजबूत रहता है। दोनों सूर्योदय के पक्ष और वार से बनते हैं। जन्म नक्षत्र इनको नहीं बदलता।"
+            : "The padu bird is weakest for that whole day or that whole night. The bharana bird is strongest. Both come from the weekday and the fortnight at sunrise. The birth star does not change them."}
+        </p>
+        <p className="text-base">
+          {hi ? "दिन" : "Day"} · {hi ? "पादु" : "Padu"} {birdName(board.day.padu, hi)} · {hi ? "भरण" : "Bharana"} {birdName(board.day.bharana, hi)}
+        </p>
+        <p className="text-base">
+          {hi ? "रात" : "Night"} · {hi ? "पादु" : "Padu"} {birdName(board.night.padu, hi)} · {hi ? "भरण" : "Bharana"} {birdName(board.night.bharana, hi)}
+        </p>
+        {live && (
+          <>
+            <p className="text-base">
+              {hi
+                ? `इस ${live.yama.half === "Day" ? "दिन" : "रात"} के जाम ${live.yama.yama} में पाँचों पक्षी:`
+                : `In ${live.yama.half.toLowerCase()} jamam ${live.yama.yama}, the five birds:`}
+            </p>
+            <ul className="space-y-1 text-base">
+              {nowHalf.birds.map((b) => (
+                <li key={b.bird}>
+                  <span className={tone(b.acts[live.yama.yama - 1])}>{birdName(b.bird, hi)}</span>
+                  {" · "}
+                  {actName(b.acts[live.yama.yama - 1])}
+                  {b.bird === day.pack.bird ? (hi ? " · आपका पक्षी" : " · your bird") : ""}
+                </li>
+              ))}
+            </ul>
+            <p className="text-base text-muted">
+              {hi
+                ? "किसी सार्वजनिक बोर्ड पर अंदर का क्रम अक्सर एक तय पक्षी से शुरू होता है। यहाँ अपाहर आपके जन्म पक्षी से शुरू होता है। जाम के नाम शहर भर एक जैसे रहते हैं।"
+                : "A public board often starts the inner minutes at one fixed bird. Here the apahara starts at your birth bird. The jamam names stay the same across the city."}
+            </p>
+          </>
+        )}
+      </Card>
 
       {live && nowAct && (
         <Card className="space-y-3 p-4">
@@ -183,16 +235,14 @@ function PakshiPage() {
           </p>
           <p className="text-base leading-relaxed">
             {hi
-              ? `यह पूरा जाम है, पाँच बराबर टुकड़े नहीं। होरा की 15 मिनट मुहूर्त कार्ड पर ग्रह की हैं, पक्षी की नहीं।`
-              : `This is the whole yama, not five equal slices. The 15 minutes on a muhurat card belong to the hora, not the bird.`}
+              ? `फैसला इसी पूरे जाम से करें। होरा की 15 मिनट मुहूर्त कार्ड पर ग्रह की हैं, पक्षी की नहीं।`
+              : `Decide by this whole jamam. The 15 minutes on a muhurat card belong to the hora, not the bird.`}
           </p>
-          {live.sub.act !== nowAct && (
-            <p className="text-base text-muted">
-              {hi
-                ? `जाम के अंदर अभी का छोटा मिनट ${actName(live.sub.act)} है, ${formatTime(live.sub.from)}–${formatTime(live.sub.until)} (${live.sub.minutes} मि)। फैसला जाम के नाम से करें।`
-                : `Inside the yama, this minute is ${live.sub.act}, ${formatTime(live.sub.from)}–${formatTime(live.sub.until)} (${live.sub.minutes} min). Decide by the yama's name.`}
-            </p>
-          )}
+          <p className="text-base text-muted">
+            {hi
+              ? `अपाहर: ${birdName(live.sub.bird, true)} ${actName(live.sub.act)} में है, ${relName(live.sub.relation, true)}, ${live.sub.parts}/144 भाग, ${formatTime(live.sub.from)}–${formatTime(live.sub.until)} (${live.sub.minutes} मि)। यह जाम का नाम नहीं बदलता।`
+              : `Apahara: ${live.sub.bird} is ${live.sub.act}, ${relName(live.sub.relation, false)}, ${live.sub.parts}/144, ${formatTime(live.sub.from)}–${formatTime(live.sub.until)} (${live.sub.minutes} min). This does not rename the jamam.`}
+          </p>
           {nextRuling && nowAct !== "Ruling" && (
             <p className="text-base">
               {hi ? "अगला राज" : "Next ruling"}: {formatTime(nextRuling.from)} – {formatTime(nextRuling.until)}
@@ -205,8 +255,8 @@ function PakshiPage() {
         <h2 className="text-lg font-medium">{hi ? "पाँच अवस्थाएँ" : "The five states"}</h2>
         <p className="text-base text-muted">
           {hi
-            ? "दिन सूर्योदय से सूर्यास्त तक पाँच जाम। रात में पाँच और। जाम का नाम ही आज का नियम है। अंदर के मिनट बराबर नहीं होते, और वे जाम का नाम नहीं बदलते।"
-            : "Day is five yamas from sunrise to sunset. Night is five more. The yama's name is the rule. The minutes inside are unequal, and they do not rename the yama."}
+            ? "दिन सूर्योदय से सूर्यास्त तक पाँच जाम। रात में पाँच और। आपका फैसला अपने पक्षी के जाम से करें। अंदर पाँच अलग पक्षी आते हैं, मिनट बराबर नहीं होते, और वे जाम का नाम नहीं बदलते।"
+            : "Day is five jamams from sunrise to sunset. Night is five more. Decide by your bird's jamam. Five different birds take the minutes inside. Those minutes are unequal, and they do not rename the jamam."}
         </p>
         <div className="grid gap-2">
           {(Object.keys(MEANING) as Act[]).map((act) => (
@@ -260,8 +310,8 @@ function PakshiPage() {
         <h2 className="text-lg font-medium">{hi ? "पूरा दिन, जाम दर जाम" : "The whole day, block by block"}</h2>
         <p className="text-base text-muted">
           {hi
-            ? "जाम खोलें तो अंदर के मिनट दिखेंगे। वे बराबर नहीं हैं। बड़ा नाम ही उस ढाई घंटे का काम है।"
-            : "Open a yama to see the minutes inside. They are not equal. The large name is the work of that stretch."}
+            ? "जाम खोलें तो पाँच अपाहर पक्षी दिखेंगे। भाग 144 में से हैं, इसलिए मिनट बराबर नहीं। बड़ा नाम आपके पक्षी का जाम है।"
+            : "Open a jamam to see the five apahara birds. The parts are out of 144, so the minutes are not equal. The large name is your bird's jamam."}
         </p>
         {day.pack.slots.map((s, i) => (
           <Card key={i} className="p-3">
@@ -283,7 +333,7 @@ function PakshiPage() {
                   <li key={a.index} className="text-base">
                     <div className="flex justify-between gap-2">
                       <span className={tone(a.act)}>
-                        {hi ? "टुकड़ा" : "Slice"} {a.index}: {actName(a.act)}
+                        {birdName(a.bird, hi)} · {actName(a.act)} · {relName(a.relation, hi)} · {a.parts}/144
                       </span>
                       <span className="text-sm text-muted">
                         {formatTime(a.from)} – {formatTime(a.until)} ({a.minutes} {hi ? "मि" : "min"})

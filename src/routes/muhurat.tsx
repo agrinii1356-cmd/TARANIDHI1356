@@ -668,6 +668,7 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
   const clean = result.sutra.blocks.length === 0 && !dirty;
   const golden = clean && result.tara.isShubh && result.chandra.isShubh && firstHalf && birdHelps && result.finalScore >= 78;
   const birdHi: Record<string, string> = { Vulture: "गिद्ध", Owl: "उल्लू", Crow: "कौआ", Cock: "मुर्गा", Peacock: "मोर" };
+  const shortActHi: Record<string, string> = { Ruling: "शासन", Eating: "भोजन", Walking: "चलना", Sleeping: "नींद", Dying: "मृत" };
   const actHi: Record<string, string> = {
     Ruling: "शासन — बात, हस्ताक्षर और शुरुआत के लिए",
     Eating: "भोजन — पैसे, हाँ और लेने के काम के लिए",
@@ -863,11 +864,11 @@ function ScoreCard({ title, result, alert, rank }: { title: string; result: Scor
             <p className="mt-2">
               {birdNow
                 ? hi
-                  ? `पंच पक्षी, ${name}: जन्म पक्षी ${birdHi[bird.bird] ?? bird.bird}। आज की तालिका सूर्योदय के पक्ष से है, जन्म पक्ष से नहीं। जाम ${birdNow.yama.yama} (${birdNow.yama.half === "Day" ? "दिन" : "रात"}) ${actHi[birdNow.yama.act] ?? birdNow.yama.act} है, ${formatTime(birdNow.yama.from)}–${formatTime(birdNow.yama.until)}। ${birdNow.sub.act === birdNow.yama.act ? "इसी जाम का नाम इस मुहूर्त पर लागू है।" : "अंदर का मिनट " + (actHi[birdNow.sub.act] ?? birdNow.sub.act) + " है (" + birdNow.sub.minutes + " मि), पर फैसला जाम के नाम से होता है।"} होरा की 15 मिनट पक्षी नहीं हैं।`
-                  : `Panch pakshi for ${name}: birth bird ${bird.bird}. Today's table follows the fortnight at sunrise, not the birth fortnight. Yama ${birdNow.yama.yama} (${birdNow.yama.half.toLowerCase()}) is ${birdNow.yama.act}, ${formatTime(birdNow.yama.from)}–${formatTime(birdNow.yama.until)}. ${birdNow.sub.act === birdNow.yama.act ? "That name is the one to use." : "The minute inside is " + birdNow.sub.act + " (" + birdNow.sub.minutes + " min), but the decision follows the yama."} The hora's 15 minutes are not the bird.`
+                  ? `पंच पक्षी, ${name}: जन्म पक्षी ${birdHi[bird.bird] ?? bird.bird}। आज की तालिका सूर्योदय के पक्ष से है, जन्म पक्ष से नहीं। जाम ${birdNow.yama.yama} (${birdNow.yama.half === "Day" ? "दिन" : "रात"}) ${actHi[birdNow.yama.act] ?? birdNow.yama.act} है, ${formatTime(birdNow.yama.from)}–${formatTime(birdNow.yama.until)}। फैसला इसी जाम से होता है। अपाहर ${birdHi[birdNow.sub.bird] ?? birdNow.sub.bird} है, काम ${shortActHi[birdNow.sub.act] ?? birdNow.sub.act}, संबंध ${birdNow.sub.relation === "Same" ? "वही पक्षी" : birdNow.sub.relation === "Friend" ? "मित्र" : "शत्रु"} (${birdNow.sub.minutes} मि, ${birdNow.sub.parts}/144)। अपाहर जाम का नाम नहीं बदलता। होरा की 15 मिनट पक्षी नहीं हैं।`
+                  : `Panch pakshi for ${name}: birth bird ${bird.bird}. Today's table follows the fortnight at sunrise, not the birth fortnight. Jamam ${birdNow.yama.yama} (${birdNow.yama.half.toLowerCase()}) is ${birdNow.yama.act}, ${formatTime(birdNow.yama.from)}–${formatTime(birdNow.yama.until)}. The decision follows that jamam. Apahara is ${birdNow.sub.bird}, ${birdNow.sub.act}, ${birdNow.sub.relation.toLowerCase()} (${birdNow.sub.minutes} min, ${birdNow.sub.parts}/144). The apahara does not rename the jamam. The hora's 15 minutes are not the bird.`
                 : hi
                   ? `पंच पक्षी: जन्म पक्षी ${birdHi[bird.bird] ?? bird.bird}। याम ${bird.yama} (${bird.dayHalf === "Day" ? "दिन" : "रात"}) ${actHi[bird.activity] ?? bird.activity}।`
-                  : `Panch pakshi: birth bird ${bird.bird}. Yama ${bird.yama} (${bird.dayHalf}) is ${bird.activity}.`}
+                  : `Panch pakshi: birth bird ${bird.bird}. Jamam ${bird.yama} (${bird.dayHalf}) is ${bird.activity}.`}
             </p>
             <p className="mt-2 text-muted">
               <Link to="/pakshi" className="underline">{hi ? "पक्षी का पूरा चक्र" : "Full bird clock"}</Link>

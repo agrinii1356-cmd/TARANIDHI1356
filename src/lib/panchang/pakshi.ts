@@ -1,15 +1,22 @@
 /**
- * Tamil Panchapakshi.
- * The birth star and the birth paksha pick the bird only.
- * The clock uses the paksha at sunrise of the day being read, then the weekday.
- * Day and night are five equal yamas. Inside a yama the bird's minutes are unequal
- * (120 steps from sunrise to sunset, 120 from sunset to the next sunrise).
- * A one-step flicker at a yama boundary is not the yama's name.
- * Tables: jyotisha pancha-paxin. Shukla Crow rows match the Astro-Vision printed chart.
+ * Tamil Panchapakshi, in two layers.
+ *
+ * Personal: the birth star and the birth paksha pick the bird only.
+ * Universal: the paksha at sunrise, plus the weekday, set the jamam order,
+ * the padu (dying) bird and the bharana (ruling) bird. Everyone in the city
+ * shares that clock. Before sunrise, the previous sunrise is the day.
+ *
+ * A jamam is one main activity of the birth bird. Inside it, five apaharas
+ * belong to five different birds. Their minutes follow the 144-part scale
+ * of that paksha and half (day or night). They do not rename the jamam.
+ *
+ * Checked against every Crow section of the Astro-Vision printed chart
+ * (both pakshas, seven weekdays, day and night): jamam, apahara bird,
+ * duration and padu/bharana. Shukla Sunday for the other four birds matches
+ * the Tamil valarpirai order.
  */
 
 import { moonLongitude, sunLongitude, toJulianDay } from "./astronomy";
-import { KRISHNA_WEEK, PAKSHI_TABLE, SHUKLA_WEEK } from "./pakshi-table";
 
 export const BIRDS = ["Vulture", "Owl", "Crow", "Cock", "Peacock"] as const;
 export type Bird = (typeof BIRDS)[number];
@@ -17,7 +24,7 @@ export type Bird = (typeof BIRDS)[number];
 export const ACTS = ["Eating", "Walking", "Ruling", "Sleeping", "Dying"] as const;
 export type Act = (typeof ACTS)[number];
 
-const DIGIT_ACT: Act[] = ["Eating", "Ruling", "Walking", "Sleeping", "Dying"];
+export type Relation = "Same" | "Friend" | "Enemy";
 
 export const BIRD_TA: Record<Bird, string> = {
   Vulture: "வல்லூறு",
@@ -35,7 +42,24 @@ export const ACT_TA: Record<Act, string> = {
   Dying: "சாவு",
 };
 
-/** Shukla: 1-5 Vulture, 6-11 Owl, 12-16 Crow, 17-21 Cock, 22-27 Peacock. Krishna reverses the ends. */
+/** From the native bird. Not symmetric: Crow calls Cock a friend; Cock does not call Crow one. */
+export const FRIENDS: Record<Bird, Bird[]> = {
+  Vulture: ["Peacock", "Owl"],
+  Owl: ["Vulture", "Crow"],
+  Crow: ["Cock", "Owl"],
+  Cock: ["Owl", "Peacock"],
+  Peacock: ["Vulture", "Cock"],
+};
+
+const STRENGTH: Record<Act, number> = {
+  Ruling: 1,
+  Eating: 0.8,
+  Walking: 0.6,
+  Sleeping: 0.4,
+  Dying: 0.2,
+};
+
+/** Shukla: 1–5 Vulture, 6–11 Owl, 12–16 Crow, 17–21 Cock, 22–27 Peacock. Krishna reverses the ends. */
 export function tamilBirthBird(nakshatraIndex: number, birthShukla: boolean): Bird {
   const i = ((nakshatraIndex % 27) + 27) % 27;
   if (birthShukla) {
@@ -52,6 +76,17 @@ export function tamilBirthBird(nakshatraIndex: number, birthShukla: boolean): Bi
   return "Vulture";
 }
 
+export function birdRelation(native: Bird, other: Bird): Relation {
+  if (native === other) return "Same";
+  return FRIENDS[native].includes(other) ? "Friend" : "Enemy";
+}
+
+/** Same bird: strength squared. Another bird: the two strengths multiplied. Relation does not change the number. */
+export function apaharaPower(main: Act, sub: Act, relation: Relation): number {
+  const n = relation === "Same" ? STRENGTH[sub] * STRENGTH[sub] : STRENGTH[sub] * STRENGTH[main];
+  return Math.round(n * 100) / 100;
+}
+
 export function sunriseIsShukla(sunrise: Date): boolean {
   const jd = toJulianDay(sunrise);
   let elong = (moonLongitude(jd) - sunLongitude(jd)) % 360;
@@ -59,42 +94,118 @@ export function sunriseIsShukla(sunrise: Date): boolean {
   return Math.floor(elong / 12) + 1 <= 15;
 }
 
-function birdRow(dayShukla: boolean, weekday: number, bird: Bird): string {
-  const key = (dayShukla ? SHUKLA_WEEK : KRISHNA_WEEK)[((weekday % 7) + 7) % 7];
-  const packed = PAKSHI_TABLE[dayShukla ? "shukla" : "krishna"][key];
-  const index = BIRDS.indexOf(bird);
-  return packed.slice(index * 240, index * 240 + 240);
+type Half = "Day" | "Night";
+
+const CROW_SUN: Record<"s" | "k", Record<Half, Act[]>> = {
+  s: {
+    Day: ["Ruling", "Sleeping", "Dying", "Eating", "Walking"],
+    Night: ["Eating", "Ruling", "Dying", "Walking", "Sleeping"],
+  },
+  k: {
+    Day: ["Ruling", "Walking", "Eating", "Dying", "Sleeping"],
+    Night: ["Dying", "Ruling", "Eating", "Sleeping", "Walking"],
+  },
+};
+
+/** Shukla day rotates the Sunday row right. Shukla night rotates it left. Sun and Tue share 0. */
+const SHUKLA_SHIFT = [0, 1, 0, 1, 2, 3, 4];
+/** Krishna day and night do not share a shift. Both are right-rotates of their own Sunday row. */
+const KRISHNA_DAY_SHIFT = [0, 2, 0, 3, 1, 4, 2];
+const KRISHNA_NIGHT_SHIFT = [0, 2, 0, 4, 3, 1, 2];
+
+const DAY_OFF: Record<Bird, number> = { Crow: 0, Cock: 1, Peacock: 2, Vulture: 3, Owl: 4 };
+const NIGHT_OFF: Record<Bird, number> = { Crow: 0, Owl: 1, Vulture: 2, Peacock: 3, Cock: 4 };
+
+const PARTS: Record<"s" | "k", Record<Half, Record<Act, number>>> = {
+  s: {
+    Day: { Ruling: 48, Walking: 36, Eating: 30, Sleeping: 18, Dying: 12 },
+    Night: { Ruling: 24, Walking: 30, Eating: 30, Sleeping: 24, Dying: 36 },
+  },
+  k: {
+    Day: { Ruling: 18, Walking: 36, Eating: 48, Sleeping: 12, Dying: 30 },
+    Night: { Ruling: 18, Walking: 42, Eating: 42, Sleeping: 18, Dying: 24 },
+  },
+};
+
+const PADU: Record<"s" | "k", Record<Half, Bird[]>> = {
+  s: {
+    Day: ["Owl", "Crow", "Cock", "Peacock", "Vulture", "Owl", "Vulture"],
+    Night: ["Owl", "Crow", "Cock", "Peacock", "Vulture", "Owl", "Vulture"],
+  },
+  k: {
+    Day: ["Crow", "Owl", "Vulture", "Peacock", "Cock", "Peacock", "Cock"],
+    Night: ["Crow", "Owl", "Vulture", "Peacock", "Cock", "Peacock", "Cock"],
+  },
+};
+
+const BHARANA: Record<"s" | "k", Record<Half, Bird[]>> = {
+  s: {
+    Day: ["Vulture", "Owl", "Vulture", "Owl", "Crow", "Cock", "Peacock"],
+    Night: ["Crow", "Cock", "Crow", "Cock", "Peacock", "Vulture", "Owl"],
+  },
+  k: {
+    Day: ["Cock", "Peacock", "Cock", "Crow", "Owl", "Vulture", "Peacock"],
+    Night: ["Vulture", "Cock", "Vulture", "Owl", "Crow", "Peacock", "Cock"],
+  },
+};
+
+function rotR<T>(order: readonly T[], n: number): T[] {
+  const k = ((n % order.length) + order.length) % order.length;
+  if (k === 0) return [...order];
+  return [...order.slice(-k), ...order.slice(0, -k)];
 }
 
-function actAt(row: string, step: number): Act {
-  const n = Number(row[Math.min(239, Math.max(0, step))]);
-  return DIGIT_ACT[n - 1] ?? "Walking";
+function rotL<T>(order: readonly T[], n: number): T[] {
+  const k = ((n % order.length) + order.length) % order.length;
+  if (k === 0) return [...order];
+  return [...order.slice(k), ...order.slice(0, k)];
 }
 
-type Run = { act: Act; parts: number };
-
-function runsIn(row: string, from: number, count: number): Run[] {
-  const out: Run[] = [];
-  let i = 0;
-  while (i < count) {
-    const act = actAt(row, from + i);
-    let n = 1;
-    while (i + n < count && actAt(row, from + i + n) === act) n += 1;
-    out.push({ act, parts: n });
-    i += n;
-  }
-  return out;
+function wdOf(weekday: number) {
+  return ((weekday % 7) + 7) % 7;
 }
 
-/** The printed yama name. A single step at the join belongs to the previous yama. */
-function yamaAct(runs: Run[]): Act {
-  if (runs.length > 1 && runs[0].parts === 1) return runs[1].act;
-  return runs[0].act;
+/** Five jamams of one bird for one half of one weekday. */
+export function birdJamams(dayShukla: boolean, weekday: number, half: Half, bird: Bird): Act[] {
+  const wd = wdOf(weekday);
+  const key = dayShukla ? "s" : "k";
+  const base = CROW_SUN[key][half];
+  const crow = dayShukla
+    ? half === "Day"
+      ? rotR(base, SHUKLA_SHIFT[wd])
+      : rotL(base, SHUKLA_SHIFT[wd])
+    : rotR(base, (half === "Day" ? KRISHNA_DAY_SHIFT : KRISHNA_NIGHT_SHIFT)[wd]);
+  return rotL(crow, (half === "Day" ? DAY_OFF : NIGHT_OFF)[bird]);
+}
+
+/** Sub-birds of one half. Shukla day steps +1, Krishna day +3, both nights −1, starting at the birth bird. */
+export function apaharaBirds(dayShukla: boolean, half: Half, bird: Bird): Bird[] {
+  const step = dayShukla ? (half === "Day" ? 1 : -1) : half === "Day" ? 3 : -1;
+  const i = BIRDS.indexOf(bird);
+  return Array.from({ length: 5 }, (_, k) => BIRDS[(((i + step * k) % 5) + 5) % 5]);
+}
+
+export type CityHalf = { padu: Bird; bharana: Bird; birds: { bird: Bird; acts: Act[] }[] };
+
+/** The clock the whole city shares: padu, bharana, and each bird's five jamams. */
+export function cityBoard(dayShukla: boolean, weekday: number): { day: CityHalf; night: CityHalf } {
+  const wd = wdOf(weekday);
+  const key = dayShukla ? "s" : "k";
+  const halfOf = (half: Half): CityHalf => ({
+    padu: PADU[key][half][wd],
+    bharana: BHARANA[key][half][wd],
+    birds: BIRDS.map((bird) => ({ bird, acts: birdJamams(dayShukla, wd, half, bird) })),
+  });
+  return { day: halfOf("Day"), night: halfOf("Night") };
 }
 
 export type Apaharam = {
   index: number;
+  bird: Bird;
   act: Act;
+  relation: Relation;
+  parts: number;
+  power: number;
   from: string;
   until: string;
   minutes: number;
@@ -103,7 +214,7 @@ export type Apaharam = {
 
 export type YamaSlot = {
   yama: number;
-  half: "Day" | "Night";
+  half: Half;
   act: Act;
   from: string;
   until: string;
@@ -114,6 +225,11 @@ export type PakshiDay = {
   bird: Bird;
   birdTa: string;
   dayShukla: boolean;
+  weekday: number;
+  padu: Bird;
+  bharana: Bird;
+  nightPadu: Bird;
+  nightBharana: Bird;
   slots: YamaSlot[];
 };
 
@@ -135,33 +251,43 @@ export function tamilPakshiDay(
 ): PakshiDay {
   const bird = tamilBirthBird(janmaNakshatra, birthShukla);
   const dayShukla = sunriseIsShukla(sunrise);
-  const row = birdRow(dayShukla, sunrise.getDay(), bird);
+  const weekday = wdOf(sunrise.getDay());
+  const board = cityBoard(dayShukla, weekday);
+  const key = dayShukla ? "s" : "k";
   const slots: YamaSlot[] = [];
 
-  const pushHalf = (half: "Day" | "Night", start: Date, end: Date, step0: number) => {
+  const pushHalf = (half: Half, start: Date, end: Date) => {
+    const order = birdJamams(dayShukla, weekday, half, bird);
+    const subs = apaharaBirds(dayShukla, half, bird);
+    const parts = PARTS[key][half];
     for (let y = 0; y < 5; y += 1) {
-      const runs = runsIn(row, step0 + y * 24, 24);
       const from = at(start, end, y, 5);
       const until = at(start, end, y + 1, 5);
+      const seq = order.slice(y).concat(order.slice(0, y));
       let used = 0;
-      const apaharams = runs.map((run, k) => {
-        const a = at(from, until, used, 24);
-        used += run.parts;
-        const b = at(from, until, used, 24);
-        const minutes = Math.max(1, Math.round((b.getTime() - a.getTime()) / 60000));
+      const apaharams = seq.map((act, k) => {
+        const a = at(from, until, used, 144);
+        const n = parts[act];
+        used += n;
+        const b = at(from, until, used, 144);
+        const relation = birdRelation(bird, subs[k]);
         return {
           index: k + 1,
-          act: run.act,
+          bird: subs[k],
+          act,
+          relation,
+          parts: n,
+          power: apaharaPower(order[y], act, relation),
           from: iso(a),
           until: iso(b),
-          minutes,
-          auspicious: run.act === "Ruling" || run.act === "Eating",
+          minutes: Math.max(1, Math.round((b.getTime() - a.getTime()) / 60000)),
+          auspicious: act === "Ruling" || act === "Eating",
         };
       });
       slots.push({
         yama: y + 1,
         half,
-        act: yamaAct(runs),
+        act: order[y],
         from: iso(from),
         until: iso(until),
         apaharams,
@@ -169,12 +295,22 @@ export function tamilPakshiDay(
     }
   };
 
-  pushHalf("Day", sunrise, sunset, 0);
-  pushHalf("Night", sunset, nextSunrise, 120);
-  return { bird, birdTa: BIRD_TA[bird], dayShukla, slots };
+  pushHalf("Day", sunrise, sunset);
+  pushHalf("Night", sunset, nextSunrise);
+  return {
+    bird,
+    birdTa: BIRD_TA[bird],
+    dayShukla,
+    weekday,
+    padu: board.day.padu,
+    bharana: board.day.bharana,
+    nightPadu: board.night.padu,
+    nightBharana: board.night.bharana,
+    slots,
+  };
 }
 
-/** The yama that contains `when`, and the unequal minute inside it. */
+/** The jamam that contains `when`, and the apahara inside it. */
 export function findPakshiSlice(day: PakshiDay, when: Date) {
   const t = when.getTime();
   for (const yama of day.slots) {
